@@ -617,14 +617,24 @@ $('candidate-form').addEventListener('submit',e=>{e.preventDefault();busy(e.subm
  }catch(error){if(!currentCandidateContext(context))return;candidateKey=candidateIdentity();candidateUncertain=true;candidateError='提交结果尚未确认，填写内容保留。请读取候选状态后再处理。';renderCandidateStatus();throw error;}
  });});
 
-async function loadEvents(){
+async function loadEvents(restart=false){
   if(!job)return;
   const id=job.id,selection=selectionVersion,request=++eventRequest;
-  const data=await api(`/jobs/${id}/events${eventCursor?`?after=${eventCursor}`:''}`);
+  const after=restart?0:eventCursor;
+  const data=await api(`/jobs/${id}/events${after?`?after=${after}`:''}`);
   if(selection!==selectionVersion||job?.id!==id||request!==eventRequest)return;
-  const fresh=data.items.filter(item=>item.id>eventCursor);
-  eventCount+=fresh.length;eventItems=[...eventItems,...fresh].slice(-100);
-  eventCursor=Math.max(eventCursor,data.nextCursor||0,...fresh.map(item=>item.id));
+  if(!Array.isArray(data?.items)||data.items.length>100)throw Error('事件页不完整，请重试。');
+  let cursor=after;
+  for(const item of data.items){
+    if(!Number.isSafeInteger(item?.id)||item.id<=cursor)throw Error('事件顺序不一致，请重试。');
+    cursor=item.id;
+  }
+  if((data.nextCursor!==undefined&&data.nextCursor!==cursor)||(data.hasMore===true&&cursor===after)){
+    throw Error('事件分页位置不一致，请重试。');
+  }
+  eventCount=(restart?0:eventCount)+data.items.length;
+  eventItems=[...(restart?[]:eventItems),...data.items].slice(-100);
+  eventCursor=cursor;
   $('events').replaceChildren();
   const names={'revision.created':'修订稿已创建','revision.saved':'修订稿已保存','revision.confirmed':'修改记录已确认','job.created':'任务已创建','image.attached':'原稿已保存','text.confirmed':'原文已确认','retrieval.started':'检索适用规则与案例','scoring.started':'五维独立评分','reflection.started':'复核评分依据','revision.started':'修订争议维度','arbitration.completed':'完成冲突检查','report.approved':'教师已确认','candidate.submitted':'已提交案例候选','candidate.approved':'案例候选已通过独立审核','candidate.rejected':'案例候选已退回修改','candidate.revised':'案例候选已修订并重新提交','candidate.withdrawn':'案例候选已撤回','candidate.published':'案例候选已入库','job.cancelled':'任务已取消','job.retry_requested':'已请求恢复处理'};
   for(const item of eventItems)$('events').append(node('li',`${names[item.event]||states[item.event]||'处理状态已更新'} · ${new Date(item.createdAt).toLocaleTimeString('zh-CN',{hour12:false})}`));
@@ -634,7 +644,7 @@ async function loadEvents(){
   updateProgress(data.hasMore?'处理记录还有后续。':stage?names[stage.event]:'');
 }
 $('events-more').addEventListener('click',()=>busy($('events-more'),loadEvents));
-$('events-restart').addEventListener('click',()=>busy($('events-restart'),async()=>{resetEvents();await loadEvents();}));
+$('events-restart').addEventListener('click',()=>busy($('events-restart'),()=>loadEvents(true)));
 function schedulePoll(attempt=0){
   stopPolling();if(!job||!token||mutationRecovery?.id===job.id||!['queued','running','ocr_queued','ocr_running'].includes(job.status))return;
   const id=job.id;

@@ -856,3 +856,25 @@ for(const code of ['STORAGE_CAPACITY_EXCEEDED','IMAGE_STORAGE_CAPACITY_EXCEEDED'
  assert.equal(app.element('workspace').dataset.queue,'closed');
  console.log('PASS: logout closes the mobile classroom queue before another login');
 }
+
+{
+  let answer, requested;
+  const app=workspace(async url=>{requested=String(url);return answer;});
+  app.run("token='synthetic';job={id:'event-retention',status:'running'}");
+  const entry=id=>({id,event:'scoring.started',createdAt:'2026-01-01T00:00:00Z'});
+  answer=response({items:[entry(7),entry(9)],nextCursor:9,hasMore:true});
+  await app.run('loadEvents()');
+  const restart=app.element('events-restart');
+  answer={ok:false,status:503,json:async()=>({detail:'temporary'})};
+  await restart.listeners.click({target:restart});await flush();
+  assert.ok(!requested.includes('after='));assert.equal(app.run('eventCursor'),9);
+  assert.equal(app.run('eventCount'),2);assert.equal(app.element('events').children.length,2);
+  answer=response({items:[entry(12)],nextCursor:50,hasMore:true});
+  await restart.listeners.click({target:restart});await flush();
+  assert.equal(app.run('eventCursor'),9,'an unverified cursor must not skip the previous page');
+  answer=response({items:[entry(3)],nextCursor:3,hasMore:false});
+  await restart.listeners.click({target:restart});await flush();
+  assert.equal(app.run('eventCursor'),3);assert.equal(app.run('eventCount'),1);
+  assert.equal(app.element('events').children.length,1);
+}
+console.log('PASS: event history survives a failed restart and an inconsistent cursor, then resets on success');
