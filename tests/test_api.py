@@ -405,9 +405,8 @@ def test_progress_events_read_only_navigation_metadata(client):
 
     def capture(_conn, _cursor, statement, _params, _context, _many):
         sql = " ".join(statement.split())
-        for table in ("jobs", "job_events"):
-            if f" FROM {table} WHERE " in sql:
-                selected[table] = sql.split(" FROM ", 1)[0].removeprefix("SELECT ").split(", ")
+        if "FROM jobs LEFT OUTER JOIN job_events" in sql:
+            selected["event_query"] = sql.split(" FROM ", 1)[0].removeprefix("SELECT ").split(", ")
 
     event.listen(engine, "before_cursor_execute", capture)
     try:
@@ -415,6 +414,6 @@ def test_progress_events_read_only_navigation_metadata(client):
     finally:
         event.remove(engine, "before_cursor_execute", capture)
     assert response.status_code == 200
-    assert selected == {"jobs": ["jobs.id"], "job_events": [
+    assert selected == {"event_query": [
         "job_events.id", "job_events.event", "job_events.job_version", "job_events.created_at",
     ]}
