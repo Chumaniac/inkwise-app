@@ -550,10 +550,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if rows[0].id is None:
             rows = []
         page = rows[:limit]
-        return {"items": [{"id": e.id, "event": e.event, "version": e.job_version,
-                           "createdAt": utc_iso(e.created_at)} for e in page],
-                "nextCursor": page[-1].id if page else after, "hasMore": len(rows) > limit,
-                "limit": limit}
+        return JSONResponse({
+            "items": [{"id": row.id, "event": row.event, "version": row.job_version,
+                       "createdAt": utc_iso(row.created_at)} for row in page],
+            "nextCursor": page[-1].id if page else after,
+            "hasMore": len(rows) > limit,
+            "limit": limit,
+        })
 
     @app.post("/api/v1/jobs/{job_id}/candidates", status_code=201)
     def candidate(job_id: str, body: CandidateCreate, user: User, db=DB):
