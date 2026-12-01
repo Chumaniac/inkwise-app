@@ -1443,6 +1443,7 @@ name = "inkwise-k12"
 version = "0.7.1"
 source = { editable = "." }
 dependencies = [
+    { name = "anyio" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "langgraph" },
@@ -1489,6 +1490,7 @@ routing = [
 [package.metadata]
 requires-dist = [
     { name = "aiokafka", marker = "extra == 'kafka'", specifier = ">=0.12,<1" },
+    { name = "anyio", specifier = ">=4,<5" },
     { name = "apsw", marker = "extra == 'retrieval'", specifier = ">=3.45,<4" },
     { name = "dvc", marker = "extra == 'data'", specifier = ">=3,<4" },
     { name = "fastapi", specifier = ">=0.115,<1" },

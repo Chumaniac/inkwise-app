@@ -401,12 +401,10 @@ def test_progress_events_read_only_navigation_metadata(client):
     job = create(client).json()
     with client.app.state.sessions() as session:
         engine = session.get_bind()
-    selected = {}
+    queries = []
 
     def capture(_conn, _cursor, statement, _params, _context, _many):
-        sql = " ".join(statement.split())
-        if "FROM jobs LEFT OUTER JOIN job_events" in sql:
-            selected["event_query"] = sql.split(" FROM ", 1)[0].removeprefix("SELECT ").split(", ")
+        queries.append(" ".join(statement.split()))
 
     event.listen(engine, "before_cursor_execute", capture)
     try:
@@ -414,9 +412,18 @@ def test_progress_events_read_only_navigation_metadata(client):
     finally:
         event.remove(engine, "before_cursor_execute", capture)
     assert response.status_code == 200
-    assert selected == {"event_query": [
-        "job_events.id", "job_events.event", "job_events.job_version", "job_events.created_at",
-    ]}
+    assert len(queries) == 1
+    sql = queries[0]
+    assert "FROM identities LEFT OUTER JOIN jobs" in sql
+    assert sql.split(" FROM ", 1)[0].removeprefix("SELECT ").split(", ") == [
+        "identities.role AS identity_role", "jobs.id AS visible_job", "job_events.id",
+        "job_events.event", "job_events.job_version", "job_events.created_at",
+    ]
+    endpoint = f"/api/v1/jobs/{job['id']}/events"
+    max_cursor = 2**63 - 1
+    assert client.get(endpoint, params={"after":max_cursor}, headers=auth("admin")).json() == {
+        "items": [], "nextCursor":max_cursor, "hasMore":False, "limit":100,
+    }
 
 
 def test_existing_event_store_can_prepare_covering_feed_index(tmp_path):

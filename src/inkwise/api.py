@@ -8,6 +8,7 @@ from time import monotonic
 from typing import Annotated, Literal
 from uuid import uuid4
 
+from anyio import CapacityLimiter, to_thread
 from fastapi import Depends, FastAPI, Header, Query, Request, File, Form, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse
@@ -29,6 +30,7 @@ from inkwise.cache_storage import image_admission
 from inkwise import __version__
 from inkwise.settings import Settings
 from inkwise.handoff import task_handoff
+from inkwise.progress_feed import progress_feed_statement
 from inkwise.report_readiness import inspect_report
 from inkwise.citations import CitationLookup, locate_citation
 from inkwise.revisions import (RevisionEdit, RevisionConfirmation, source_job, get_revision,
@@ -84,6 +86,10 @@ class RateLimiter:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     engine, sessions = create_session_factory(settings.database_url)
+    progress_feed = progress_feed_statement(engine.dialect.name)
+    # Keep the local SQLite event reader serial and leave connections available to other work.
+    # PostgreSQL can serve independent pages in parallel without using the entire pool.
+    progress_workers = CapacityLimiter(1 if engine.dialect.name == "sqlite" else 8)
     rubrics = RubricRepository(settings.rubric_dir)
     limiter = RateLimiter()
     # A 20 MP decoded image can occupy hundreds of MB; reject excess decoders
@@ -139,11 +145,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
-    def resolve_principal(db, request: Request, credential: HTTPAuthorizationCredentials | None) -> Principal:
+    def active_token_hash(request: Request, credential: HTTPAuthorizationCredentials | None) -> str:
         limiter.check("ip:" + (request.client.host if request.client else "unknown"))
         if not credential or len(credential.credentials) > 256:
             raise DomainError("UNAUTHENTICATED", 401)
-        token_hash = hashlib.sha256(credential.credentials.encode()).hexdigest()
+        return hashlib.sha256(credential.credentials.encode()).hexdigest()
+
+    def principal_from_hash(db, token_hash: str) -> Principal:
         identity = db.execute(
             select(Identity.id, Identity.tenant_id, Identity.role, Identity.classroom_ids)
             .where(Identity.token_hash == token_hash, Identity.active.is_(True))
@@ -155,7 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def principal(request: Request, credential: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> Principal:
         with sessions() as db:
-            return resolve_principal(db, request, credential)
+            return principal_from_hash(db, active_token_hash(request, credential))
 
     def session():
         with sessions() as db:
@@ -527,28 +535,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "exportedAt": utc_iso(now()),
         }}
 
-    @app.get("/api/v1/jobs/{job_id}/events")
-    def events(job_id: str, request: Request,
-               credential: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-               after: Annotated[int, Query(ge=0, le=2**63-1)] = 0,
-               limit: Annotated[int, Query(ge=1, le=100)] = 100):
-        # Keep authentication and the cursor read in one synchronous worker call and
-        # database checkout. Authentication remains fresh on every request.
-        with sessions() as db:
-            user = resolve_principal(db, request, credential)
-            # The outer join distinguishes an accessible empty page from an inaccessible job.
-            rows = db.execute(
-                select(JobEvent.id, JobEvent.event, JobEvent.job_version, JobEvent.created_at)
-                .select_from(Job)
-                .outerjoin(JobEvent, and_(JobEvent.tenant_id == user.tenant_id,
-                          JobEvent.job_id == job_id, JobEvent.id > after))
-                .where(Job.id == job_id, *job_scope(user))
-                .order_by(JobEvent.id).limit(limit + 1)
-            ).all()
-        if not rows:
-            raise DomainError("NOT_FOUND", 404)
-        if rows[0].id is None:
-            rows = []
+    def read_event_page(job_id: str, token_hash: str, after: int, limit: int):
+        if progress_feed is not None:
+            with engine.connect() as connection:
+                rows = connection.execute(progress_feed, {
+                    "feed_token": token_hash,
+                    "feed_job": job_id,
+                    "feed_cursor": after,
+                    "feed_limit": limit + 1,
+                }).all()
+            if not rows:
+                raise DomainError("UNAUTHENTICATED", 401)
+            Role(rows[0].identity_role)
+            if rows[0].visible_job is None:
+                raise DomainError("NOT_FOUND", 404)
+            if rows[0].id is None:
+                rows = []
+        else:
+            with sessions() as db:
+                user = principal_from_hash(db, token_hash)
+                # The outer join distinguishes an accessible empty page from an inaccessible job.
+                rows = db.execute(
+                    select(JobEvent.id, JobEvent.event, JobEvent.job_version, JobEvent.created_at)
+                    .select_from(Job)
+                    .outerjoin(JobEvent, and_(JobEvent.tenant_id == user.tenant_id,
+                              JobEvent.job_id == job_id, JobEvent.id > after))
+                    .where(Job.id == job_id, *job_scope(user))
+                    .order_by(JobEvent.id).limit(limit + 1)
+                ).all()
+            if not rows:
+                raise DomainError("NOT_FOUND", 404)
+            if rows[0].id is None:
+                rows = []
         page = rows[:limit]
         return JSONResponse({
             "items": [{"id": row.id, "event": row.event, "version": row.job_version,
@@ -557,6 +575,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "hasMore": len(rows) > limit,
             "limit": limit,
         })
+
+    @app.get("/api/v1/jobs/{job_id}/events")
+    async def events(job_id: str, request: Request,
+                     credential: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+                     after: Annotated[int, Query(ge=0, le=2**63-1)] = 0,
+                     limit: Annotated[int, Query(ge=1, le=100)] = 100):
+        token_hash = active_token_hash(request, credential)
+        return await to_thread.run_sync(read_event_page, job_id, token_hash, after, limit,
+                                        limiter=progress_workers)
 
     @app.post("/api/v1/jobs/{job_id}/candidates", status_code=201)
     def candidate(job_id: str, body: CandidateCreate, user: User, db=DB):
