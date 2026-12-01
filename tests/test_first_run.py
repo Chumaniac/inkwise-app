@@ -8,11 +8,16 @@ import urllib.request
 import pytest
 
 
-@pytest.mark.parametrize('cloud', [False, True])
-def test_setup_requires_local_host_origin_and_token_before_transition(cloud):
+def load_first_run():
     spec = importlib.util.spec_from_file_location('first_run', Path(__file__).parents[1] / 'scripts/first_run.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize('cloud', [False, True])
+def test_setup_requires_local_host_origin_and_token_before_transition(cloud):
+    module = load_first_run()
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
@@ -57,7 +62,7 @@ def test_setup_requires_local_host_origin_and_token_before_transition(cloud):
 
 def test_deepseek_recheck_reads_saved_settings_and_pins_the_destination(tmp_path):
     from inkwise.settings import Settings
-    from scripts.first_run import recheck_deepseek
+    recheck_deepseek = load_first_run().recheck_deepseek
 
     config = tmp_path / '.env'
     base = 'INKWISE_CLOUD_MODEL_BASE_URL=https://api.deepseek.com\nINKWISE_CLOUD_MODEL_NAME=deepseek-flash\n'
