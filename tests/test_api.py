@@ -417,3 +417,29 @@ def test_progress_events_read_only_navigation_metadata(client):
     assert selected == {"event_query": [
         "job_events.id", "job_events.event", "job_events.job_version", "job_events.created_at",
     ]}
+
+
+def test_existing_event_store_can_prepare_covering_feed_index(tmp_path):
+    from sqlalchemy import inspect
+    from inkwise.database import initialize_database, job_events_feed
+
+    url = f"sqlite:///{tmp_path / 'previous.sqlite'}"
+    initialize_database(url)
+    engine, sessions = create_session_factory(url)
+    job_events_feed.drop(engine)
+    assert not any(index["name"] == job_events_feed.name
+                   for index in inspect(engine).get_indexes("job_events"))
+    engine.dispose()
+    initialize_database(url)
+    initialize_database(url)
+    engine, _ = create_session_factory(url)
+    assert any(index["name"] == job_events_feed.name
+               for index in inspect(engine).get_indexes("job_events"))
+    with engine.connect() as db:
+        query = db.exec_driver_sql(
+            "EXPLAIN QUERY PLAN SELECT id,event,job_version,created_at FROM job_events "
+            "WHERE tenant_id=? AND job_id=? AND id>? ORDER BY id LIMIT 61",
+            ("synthetic", "job", 200),
+        )
+        assert any("COVERING INDEX ix_job_events_feed" in row[-1] for row in query)
+    engine.dispose()

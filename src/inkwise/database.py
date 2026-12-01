@@ -80,6 +80,13 @@ class JobEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+# Supports authorization-scoped keyset reads without fetching audit payload pages.
+job_events_feed = Index(
+    "ix_job_events_feed", JobEvent.tenant_id, JobEvent.job_id, JobEvent.id,
+    JobEvent.event, JobEvent.job_version, JobEvent.created_at,
+)
+
+
 class WritingRevision(Base):
     """Independent manual revision; original approved Job content stays immutable."""
     __tablename__ = "writing_revisions"
@@ -213,5 +220,10 @@ def initialize_database(database_url: str) -> None:
         path = Path(database_url.removeprefix("sqlite:///"))
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     engine, _ = create_session_factory(database_url)
-    Base.metadata.create_all(engine)
-    engine.dispose()
+    try:
+        Base.metadata.create_all(engine)
+        # The operator's explicit initialization also prepares an existing compatible schema.
+        # Startup and web requests never perform DDL.
+        job_events_feed.create(engine, checkfirst=True)
+    finally:
+        engine.dispose()

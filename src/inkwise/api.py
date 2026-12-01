@@ -529,8 +529,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rows = db.execute(
             select(JobEvent.id, JobEvent.event, JobEvent.job_version, JobEvent.created_at)
             .select_from(Job)
-            .outerjoin(JobEvent, and_(JobEvent.tenant_id == Job.tenant_id,
-                      JobEvent.job_id == Job.id, JobEvent.id > after))
+            .outerjoin(JobEvent, and_(JobEvent.tenant_id == user.tenant_id,
+                      JobEvent.job_id == job_id, JobEvent.id > after))
             .where(Job.id == job_id, *job_scope(user))
             .order_by(JobEvent.id).limit(limit + 1)
         ).all()
