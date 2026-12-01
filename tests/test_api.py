@@ -399,8 +399,7 @@ def test_progress_events_read_only_navigation_metadata(client):
     from sqlalchemy import event
 
     job = create(client).json()
-    with client.app.state.sessions() as session:
-        engine = session.get_bind()
+    engine = client.app.state.progress_engine
     queries = []
 
     def capture(_conn, _cursor, statement, _params, _context, _many):
@@ -450,3 +449,48 @@ def test_existing_event_store_can_prepare_covering_feed_index(tmp_path):
         )
         assert any("COVERING INDEX ix_job_events_feed" in row[-1] for row in query)
     engine.dispose()
+
+
+def test_sqlite_event_feed_recovers_from_an_exclusive_lock(client):
+    import sqlite3
+    from concurrent.futures import ThreadPoolExecutor
+    from time import perf_counter
+
+    job = create(client).json()
+    path = client.app.state.progress_engine.url.database
+    endpoint = f"/api/v1/jobs/{job['id']}/events"
+    before = client.get(endpoint, headers=auth())
+    assert before.status_code == 200
+    with client.app.state.progress_engine.connect() as reader:
+        assert reader.exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 250
+        assert reader.exec_driver_sql("PRAGMA query_only").scalar_one() == 1
+    with client.app.state.sessions() as session:
+        assert session.connection().exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 10000
+        assert session.connection().exec_driver_sql("PRAGMA query_only").scalar_one() == 0
+
+    lock = sqlite3.connect(path)
+    try:
+        lock.execute("BEGIN EXCLUSIVE")
+        start = perf_counter()
+        with ThreadPoolExecutor(max_workers=8) as readers:
+            replies = list(readers.map(lambda _: client.get(endpoint, headers=auth()), range(8)))
+        assert perf_counter() - start < 2
+        assert all(response.status_code == 503 for response in replies)
+        assert all(response.json() == {"error":{"code":"STORAGE_UNAVAILABLE"}} for response in replies)
+    finally:
+        lock.rollback()
+        lock.close()
+
+    assert client.get(endpoint, headers=auth()).json() == before.json()
+    assert create(client, key="after-lock").status_code == 201
+
+
+def test_progress_read_engine_reuses_sqlite_memory_database():
+    from inkwise.database import progress_read_engine
+
+    for url in ("sqlite://", "sqlite:///:memory:", "sqlite:///file::memory:?cache=shared&uri=true"):
+        engine, _ = create_session_factory(url)
+        try:
+            assert progress_read_engine(engine) is engine
+        finally:
+            engine.dispose()

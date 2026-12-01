@@ -187,6 +187,27 @@ def create_session_factory(database_url: str):
     return engine, sessionmaker(bind=engine, expire_on_commit=False)
 
 
+# A separate pool makes the short lock policy active even during connection pre-ping.
+SQLITE_PROGRESS_BUSY_MS = 250
+
+
+def progress_read_engine(engine):
+    database = engine.url.database
+    if (engine.dialect.name != "sqlite" or not database or database == ":memory:"
+        or database.startswith("file::memory:") or engine.url.query.get("mode") == "memory"):
+        return engine
+    reader = create_engine(
+        engine.url, pool_pre_ping=True, pool_size=1, max_overflow=0,
+        connect_args={"check_same_thread":False, "timeout":SQLITE_PROGRESS_BUSY_MS / 1000},
+    )
+
+    @event.listens_for(reader, "connect")
+    def sqlite_read_only(connection, _):
+        connection.execute("PRAGMA query_only=ON")
+
+    return reader
+
+
 class ChunkTask(Base):
     __tablename__ = "chunk_tasks"
     __table_args__ = (UniqueConstraint("job_id","manifest_hash","ordinal"),)

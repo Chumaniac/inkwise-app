@@ -8,7 +8,7 @@ from time import monotonic
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from anyio import CapacityLimiter, to_thread
+from anyio import CapacityLimiter, fail_after, to_thread
 from fastapi import Depends, FastAPI, Header, Query, Request, File, Form, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse
@@ -19,7 +19,7 @@ from sqlalchemy import select, text, update, func, and_, or_
 from sqlalchemy.exc import SQLAlchemyError
 
 from inkwise.contracts import CandidateCreate, CandidateDecision, JobCreate, Principal, Review, Role, TextConfirmation, Versioned, PageOrder, IntentRequest, FeedbackApproval, LanguagePreview, ProposalAction, ExperimentControl
-from inkwise.database import Candidate, CallReceipt, Identity, Job, JobEvent, WritingRevision, create_session_factory, now, utc_iso
+from inkwise.database import Candidate, CallReceipt, Identity, Job, JobEvent, WritingRevision, create_session_factory, progress_read_engine, now, utc_iso
 from inkwise.errors import DomainError
 from inkwise.rubrics import RubricRepository
 from inkwise.service import (authorize_classroom, cancel_job, create_candidate, create_job, event,
@@ -87,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     engine, sessions = create_session_factory(settings.database_url)
     progress_feed = progress_feed_statement(engine.dialect.name)
+    progress_engine = progress_read_engine(engine)
     # Keep the local SQLite event reader serial and leave connections available to other work.
     # PostgreSQL can serve independent pages in parallel without using the entire pool.
     progress_workers = CapacityLimiter(1 if engine.dialect.name == "sqlite" else 8)
@@ -101,13 +102,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app):
-        yield
-        engine.dispose()
+        try:
+            yield
+        finally:
+            if progress_engine is not engine:
+                progress_engine.dispose()
+            engine.dispose()
 
     app = FastAPI(title="Inkwise teaching API", version=__version__, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.sessions = sessions
+    app.state.progress_engine = progress_engine
     app.state.rubrics = rubrics
 
     @app.exception_handler(DomainError)
@@ -537,7 +543,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def read_event_page(job_id: str, token_hash: str, after: int, limit: int):
         if progress_feed is not None:
-            with engine.connect() as connection:
+            with progress_engine.connect() as connection:
                 rows = connection.execute(progress_feed, {
                     "feed_token": token_hash,
                     "feed_job": job_id,
@@ -582,8 +588,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                      after: Annotated[int, Query(ge=0, le=2**63-1)] = 0,
                      limit: Annotated[int, Query(ge=1, le=100)] = 100):
         token_hash = active_token_hash(request, credential)
-        return await to_thread.run_sync(read_event_page, job_id, token_hash, after, limit,
-                                        limiter=progress_workers)
+        if progress_engine is engine:
+            return await to_thread.run_sync(read_event_page, job_id, token_hash, after, limit,
+                                            limiter=progress_workers)
+        try:
+            # Expire queued reads instead of charging each one a full lock wait in turn.
+            # A started read keeps its slot until SQLite returns.
+            with fail_after(0.35):
+                return await to_thread.run_sync(read_event_page, job_id, token_hash, after, limit,
+                                                limiter=progress_workers)
+        except TimeoutError as exc:
+            raise DomainError("STORAGE_UNAVAILABLE", 503) from exc
 
     @app.post("/api/v1/jobs/{job_id}/candidates", status_code=201)
     def candidate(job_id: str, body: CandidateCreate, user: User, db=DB):
