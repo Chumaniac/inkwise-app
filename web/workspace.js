@@ -463,8 +463,48 @@ function updateProgress(stage=''){
   const active=job&&['queued','running','ocr_queued','ocr_running'].includes(job.status),root=$('job-progress');root.hidden=!active;
   root.textContent=active?`${stage||(['ocr_queued','ocr_running'].includes(job.status)?'正在处理原稿识别':job.status==='queued'?'任务已排队':'正在评阅确认后的原文')}。较长任务可能需要几分钟；可离开本页后再回来查看，关闭页面不会取消已提交任务。`:'';
 }
-function renderJob(fillText=false){renderMutationRecovery();renderBatchContinuation();if(citation&&(citation.jobVersion!==job.version||citation.textHash!==job.textHash))clearCitation();if(handoffIdentity&&handoffIdentity!==currentHandoffIdentity())clearHandoff();updateProgress();$('job-title').textContent=job.payload.title;$('job-status').textContent=states[job.status]||job.status;$('job-meta').textContent=`${job.classroomId} · ${job.payload.grade} 年级 · 文字版本 ${job.textVersion} · ${job.rubric?.title||'待确认量规'}`;$('job-error').hidden=!job.errorCode;$('job-error').textContent=errors[job.errorCode]||`处理未完成（${job.errorCode||''}），已保留当前状态。`;$('retry-job').hidden=job.status!=='failed';controlDisabled('cancel-job',['cancelled','approved','published','erased'].includes(job.status));$('upload-form').hidden=!(job.status==='needs_text_review'||(job.status==='failed'&&job.textVersion===0));renderPageSelector();renderUploadIntent();const canEditText=['needs_text_review','failed','teacher_review'].includes(job.status);$('text-form').hidden=false;$('confirmed-text').readOnly=!canEditText;$('confirm-checkbox').disabled=!canEditText;$('confirm-checkbox').closest('label').hidden=!canEditText;$('text-form').querySelector('button').hidden=!canEditText;$('text-form').querySelector('button').textContent=job.payload.intent==='proofread'?'确认原文并开始校对':'确认原文并开始评分';if(fillText){$('confirmed-text').value=job.text;$('confirm-checkbox').checked=false;updateLength();}const ocr=$('ocr-review');ocr.replaceChildren();if(job.ocr?.text){if(job.ocr.layoutWarnings?.length)ocr.append(node('p','原稿可能含分栏或文字重叠，请放大核对阅读顺序、涂改和删除线，不要仅依据转写。','notice'));if(job.ocr.missingPageSuspected)ocr.append(node('p','页码疑似不完整，请补页或校正误识的页码后确认。','notice'));for(const item of job.ocr.disagreements||[])ocr.append(node('p',`第 ${item.page||1} 页存在识别分歧：${item.primary} / ${item.secondary}。请对照原图选择真实文字。`,'ocr-line'));ocr.append(node('p',`识别完成：${job.ocr.engine}。请按原图检查文字顺序、漏字与涂改。`,'hint'));for(const index of (job.ocr.uncertainLines||[]).slice(0,100))ocr.append(node('p',`需核对：${job.ocr.lines[index].text}`,'ocr-line'));for(const item of job.ocr.lexiconSuggestions||[])ocr.append(node('p',`词库候选：${item.incorrect} → ${item.candidate}。仅供对照原稿，保留学生真正写错的内容。`,'ocr-line'));}renderReport();renderNextAction();renderReassessmentSource();renderRevisionAvailability();renderReadiness();syncCandidateStatus();}
-function updateLength(){clearCitation();$('text-length').textContent=`${Array.from($('confirmed-text').value).length} / 15,000 字符`;$('confirm-checkbox').checked=false;}
+function renderJob(fillText=false){renderMutationRecovery();renderBatchContinuation();if(citation&&(citation.jobVersion!==job.version||citation.textHash!==job.textHash))clearCitation();if(handoffIdentity&&handoffIdentity!==currentHandoffIdentity())clearHandoff();updateProgress();$('job-title').textContent=job.payload.title;$('job-status').textContent=states[job.status]||job.status;$('job-meta').textContent=`${job.classroomId} · ${job.payload.grade} 年级 · 文字版本 ${job.textVersion} · ${job.rubric?.title||'待确认量规'}`;$('job-error').hidden=!job.errorCode;$('job-error').textContent=errors[job.errorCode]||`处理未完成（${job.errorCode||''}），已保留当前状态。`;$('retry-job').hidden=job.status!=='failed';controlDisabled('cancel-job',['cancelled','approved','published','erased'].includes(job.status));$('upload-form').hidden=!(job.status==='needs_text_review'||(job.status==='failed'&&job.textVersion===0));renderPageSelector();renderUploadIntent();const canEditText=['needs_text_review','failed','teacher_review'].includes(job.status);$('text-form').hidden=false;$('confirmed-text').readOnly=!canEditText;$('confirm-checkbox').disabled=!canEditText;$('confirm-checkbox').closest('label').hidden=!canEditText;$('text-form').querySelector('button').hidden=!canEditText;$('text-form').querySelector('button').textContent=job.payload.intent==='proofread'?'确认原文并开始校对':'确认原文并开始评分';if(fillText){$('confirmed-text').value=job.text;$('confirm-checkbox').checked=false;updateLength();}renderOcrReview();renderReport();renderNextAction();renderReassessmentSource();renderRevisionAvailability();renderReadiness();syncCandidateStatus();}
+function renderOcrReview() {
+  const root = $('ocr-review'), ocr = job.ocr;
+  root.replaceChildren();
+  if (!ocr?.text) return;
+  if (ocr.layoutWarnings?.length) root.append(node('p', '原稿可能含分栏或文字重叠，请放大核对阅读顺序、涂改和删除线。', 'notice'));
+  if (ocr.missingPageSuspected) root.append(node('p', '页码疑似不完整，请补页或校正误识的页码后确认。', 'notice'));
+  for (const item of ocr.disagreements || []) {
+    root.append(node('p', `第 ${item.page || 1} 页存在识别分歧：${item.primary} / ${item.secondary}。请对照原图。`, 'ocr-line'));
+  }
+  root.append(node('p', `识别完成：${ocr.engine}。请按原图检查文字顺序、漏字与涂改。`, 'hint'));
+  const status = node('p', '', 'hint');
+  status.id = 'ocr-locate-status';
+  status.setAttribute('role', 'status');
+  let shown = 0;
+  for (const index of (Array.isArray(ocr.uncertainLines) ? ocr.uncertainLines : []).slice(0, 100)) {
+    const text = Number.isSafeInteger(index) && index >= 0 ? ocr.lines?.[index]?.text : null;
+    if (typeof text !== 'string' || !text.trim()) continue;
+    const row = node('div', undefined, 'ocr-line');
+    const label = text.length > 220 ? text.slice(0, 220) + '…' : text;
+    const button = node('button', `定位第 ${++shown} 条疑点`);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      const area = $('confirmed-text'), start = area.value.indexOf(text);
+      if (start < 0 || area.value.indexOf(text, start + 1) >= 0) {
+        status.textContent = start < 0 ? '当前原文中没有这段文字，请对照原稿手动核对。' : '当前原文有多处相同文字，请对照原稿手动核对。';
+        return;
+      }
+      area.focus();
+      area.setSelectionRange(start, start + text.length);
+      area.scrollIntoView({ block: 'center' });
+      status.textContent = '已选中待核对文字。请对照原稿，确认后再修改。';
+    });
+    row.append(node('p', `需核对：${label}`), button);
+    root.append(row);
+  }
+  if (shown) root.append(status);
+  for (const item of ocr.lexiconSuggestions || []) {
+    root.append(node('p', `词库候选：${item.incorrect} → ${item.candidate}。仅供对照原稿，保留学生真正写错的内容。`, 'ocr-line'));
+  }
+}
+function updateLength(){clearCitation();const ocrStatus=$('ocr-locate-status');if(ocrStatus)ocrStatus.textContent='';$('text-length').textContent=`${Array.from($('confirmed-text').value).length} / 15,000 字符`;$('confirm-checkbox').checked=false;}
 $('confirmed-text').addEventListener('input',updateLength);
 $('upload-form').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{
   const files=Array.from($('image-file').files);
