@@ -44,12 +44,24 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(reads===2)return route.abort('failed');
    const original=await route.fetch();const data=await original.json();
    if(reads===1){data.status='running';data.result=null;}
+   if(data.ocr){data.ocr.lines=[{text:'synthetic paragraph'}];data.ocr.uncertainLines=[0,999];}
    await route.fulfill({response:original,json:data});
   });
   await page.locator('#job-list button').filter({hasText:'合成教师编辑测试'}).click();
   await page.waitForFunction(()=>document.getElementById('job-status').textContent==='待教师复核',{},{timeout:20000});
   if(reads<3)throw Error('Polling did not recover after transport failure');
   if(await page.locator('#job-title').evaluate(el=>el.getBoundingClientRect().top<document.querySelector('body>header').getBoundingClientRect().bottom-1))throw Error('Focused job heading is covered by the sticky header');
+  await page.locator('#stage-source').click();
+  const locateOcr=page.getByRole('button',{name:'定位第 1 条疑点',exact:true});
+  const originalTranscript=await page.locator('#confirmed-text').inputValue();
+  await locateOcr.click({timeout:3500});
+  if(await page.locator('#confirmed-text').evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd))!=='synthetic paragraph')throw Error('Known OCR uncertainty did not select its exact text');
+  const ambiguous=originalTranscript+' synthetic paragraph';
+  await page.locator('#confirmed-text').fill(ambiguous);
+  await locateOcr.click();
+  if(!(await page.locator('#ocr-locate-status').textContent()).includes('多处'))throw Error('Ambiguous uncertainty did not defer to teacher review');
+  if(await page.locator('#confirmed-text').inputValue()!==ambiguous||await page.locator('#confirm-checkbox').isChecked())throw Error('OCR locating changed the transcript or confirmed it');
+  await page.locator('#confirmed-text').fill(originalTranscript);
   await page.locator('#stage-records').click();
   while(!(await page.locator('#events-more').isDisabled())){
    await page.locator('#events-more').click();
