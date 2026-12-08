@@ -7,7 +7,7 @@
 - `sources.json`：教育部2022语文/英语课标、DfE写作课程和KS2评价来源，注明地域、学段、使用方式与许可边界。教育部PDF在本次抓取中出现重定向限制，因此未声称完成逐页校勘；不把网上可读等同全文再分发许可。
 - `rubrics/`：五维权重合计100，五个档位，字段可由现有量规引擎直接加载。1–2年级中文；3–4、5–6、7–9年级中、英、混合写作；10–12年级中、英、混合议论写作。高中部分为原创进阶草案，未宣称对齐中国高中课标。
 - `examples.json`：原创合成任务、短文、修改提示。`scores=null`，没有冒充教师金标准或历年真题。既有RAG只接收独立审核后的案例，本包不会自动成为高置信评分锚点。
-- `third_party/codespell/`：独立许可的6000对外部英语候选。固定上游commit、源文件和派生文件校验和、转换脚本、署名及CC BY-SA 3.0全文。数据许可独立于闭源应用许可。
+- `third_party/codespell/`：独立许可的6000对外部英语候选。固定上游commit、源文件和派生文件校验和、转换脚本、署名及CC BY-SA 3.0全文。数据许可独立于本仓库的 MIT 许可。
 - `manifest.json`：文件索引及校验和；`inkwise teaching-check` 验证来源引用、量规schema、候选状态及文件完整性。
 
 量规描述、权重、0–4档划分为Inkwise原创提案，不是教育部或DfE公布的分值。中国与英国年级体系不机械等同。方言暂无经过学校审核的规则，继续保留拒绝自动评分的边界。
@@ -22,7 +22,7 @@ uv run inkwise --env-file data/private/local-demo/.env doctor
 
 初始化仅将13套草案装入独立的 `local-demo/practice` 练习环境，保留 `synthetic=true`。教师、教研、管理员访问文件分别保存在该私有目录，互不相同。不会启用外部易错词，也不会覆盖已有目录。
 
-工作台创建作业时选择匹配的年级、语言、体裁和量规；可复制 `examples.json` 中的任务与正文用于练习。执行前按[本机快速开始](../docs/quickstart.md)准备本地模型并启动API与worker。
+工作台创建作业时选择匹配的年级、语言、体裁和量规；可复制 `examples.json` 中的任务与正文用于练习。执行前按[练习环境与可选服务](../docs/quickstart.md)准备本地模型并启动API与worker。
 
 ## 6000对真实来源候选的本地向量化
 
@@ -48,6 +48,6 @@ uv run python scripts/build_candidate_index.py
 
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
-## 0.4新增资料
+## 参考卡、中文候选与语言政策
 
-`reference-pack.json`含30张版本化中英/混写课程参考卡及5个官方来源入口；`reference-evaluation.json`含15条原创相关性标签，不冒称教师gold。`lexicons/zh-candidates.json`为34条原创中文固定词语候选，hash已纳入manifest。`language-policies/`为中、英、混写、方言的未批准配置模板。全部正式采用仍走学校审核流程，不能用候选状态绕过发布校验。公开评分、手写资料的许可、实测限制与复现步骤见[0.4手册](../docs/complete-workflows.md)。
+`reference-pack.json`含30张版本化中英/混写课程参考卡及5个官方来源入口；`reference-evaluation.json`含15条原创相关性标签，不冒称教师gold。`lexicons/zh-candidates.json`为34条原创中文固定词语候选，hash已纳入manifest。`language-policies/`为中、英、混写、方言的未批准配置模板。全部正式采用仍走学校审核流程，不能用候选状态绕过发布校验。公开评分、手写资料的许可、实测限制与复现步骤见[进阶功能](../docs/complete-workflows.md)。
