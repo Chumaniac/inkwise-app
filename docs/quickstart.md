@@ -1,17 +1,17 @@
-# 从私有仓库开始本机使用
+# 练习环境与可选服务
 
-交付范围是GitHub私有仓库及可复现的本机使用，不要求租赁或部署服务器。既有公开页面保持合成演示。本机操作以下均从仓库根目录执行，支持Python 3.12+；推荐macOS或Linux，向量扩展和文件锁尚未验证Windows原生环境。
+以下命令均从仓库根目录执行，需要 Python 3.12 或更高版本，支持 macOS 和 Linux；不支持 Windows 原生环境。
 
 ## 1. 安装固定依赖
 
 ```sh
-git clone git@github.com:Chumaniac/inkwise-k12.git
-cd inkwise-k12
+git clone https://github.com/Chumaniac/inkwise-app.git
+cd inkwise-app
 uv sync --frozen --extra dev --extra postgres --extra retrieval --extra kafka --extra language --extra data
 uv run inkwise teaching-check
 ```
 
-只看展示时，可直接打开既有公开演示，或在 `demo/dist` 启动本地静态服务。真实后台用下方流程。
+只想看界面时，可以直接打开[在线试用页](https://chumaniac.github.io/inkwise-app/)。
 
 ## 2. 生成独立练习环境
 
@@ -28,15 +28,13 @@ uv run inkwise setup-local
 安装并启动Ollama后：
 
 ```sh
-ollama pull deepseek-r1:7b
+ollama pull qwen2.5:7b
 ollama pull bge-m3
-ollama create inkwise-deepseek-local -f deploy/Modelfile.deepseek-local
+ollama create inkwise-qwen-local -f deploy/Modelfile.qwen-local
 uv run inkwise --env-file data/private/local-demo/.env doctor --connect
 ```
 
 已有模型和成功结果直接复用。网络下载与本机运行有时间、磁盘及内存成本；不会调用收费云API。`doctor --connect` 只查询模型目录，不生成文本，不把配置或凭据打印出来。
-
-已安装工作区不要重复拉取或覆盖模型；本机新评分、教师复核和导出的实际配置、校验值及边界见[本机验收记录](local-model-acceptance.md)。
 
 7B蒸馏模型是本地起点，长上下文会增加内存需求。默认单并发、每任务12次调用、600秒任务上限，适合先测试短文。完整15000字符任务要启用Kafka分块，并按实际块数提高调用预算；不是调整一个超时参数即可保证性能。1.5秒仅为受理目标。
 
@@ -67,7 +65,7 @@ uv run inkwise --env-file data/private/local-demo/.env local
 
 最小模式使用经过hash验证的本地量规；界面报告会标记外部参考未取回并要求教师复核。它不假称已命中双路RAG。
 
-要运行真实Neo4j/ChromaDB/PostgreSQL服务，仓库保留了[容器配置](../deploy/compose.yml)及[完整操作手册](operations.md)。本轮不启动新的服务器或公网端口。配置真实服务地址及授权知识包后，按 `knowledge-export → knowledge-index → 评估签核 → knowledge-activate` 流程建立索引；不能将本包原创例文静默变成评分金标准。
+要运行真实Neo4j/ChromaDB/PostgreSQL服务，仓库保留了[容器配置](../deploy/compose.yml)及[完整操作手册](operations.md)。配置真实服务地址及授权知识包后，按 `knowledge-export → knowledge-index → 评估签核 → knowledge-activate` 流程建立索引；不能将本包原创例文静默变成评分金标准。
 
 6000词候选索引可独立构建：
 
@@ -83,7 +81,7 @@ uv run python scripts/build_candidate_index.py
 |---|---|
 |`LOCAL_WORKSPACE_ALREADY_EXISTS`|保留现有数据，直接使用该目录的 `.env`；另建环境须给新目录|
 |`LOCAL_PORT_UNAVAILABLE`|检查本机已有服务或选择另一个端口，不自动停止其他服务|
-|模型目录检查失败|启动Ollama并确认已创建 `inkwise-deepseek-local`；检查端口与模型名|
+|模型目录检查失败|启动Ollama并确认已创建 `inkwise-qwen-local`；检查端口与模型名|
 |OCR未配置|使用文本输入，或完成原生编译/配置HTTP服务|
 |双路检索降级提示|核对Neo4j、ChromaDB、嵌入模型与已审核知识包；本地草案仍可用于人工练习|
 |`LEXICON_CANDIDATE_NOT_APPROVED`|完成真实词条审核后导入独立批准版本，不将候选状态当完成签核|
@@ -92,4 +90,4 @@ uv run python scripts/build_candidate_index.py
 
 停止本机服务不会删除数据。需要清除作业时使用有权限的擦除接口，并按原有流程清理已导出的版本与备份。
 
-0.4的OCR、参考库、校准、自演进和混合路由配置见[完整功能手册](complete-workflows.md)。模型、OCR权重与公开评测数据均不随Git仓库提交。
+OCR、参考库、校准和混合路由的配置见[进阶功能](complete-workflows.md)。模型、OCR权重与公开评测数据均不随Git仓库提交。

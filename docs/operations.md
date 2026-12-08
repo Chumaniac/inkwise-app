@@ -1,6 +1,6 @@
 # 墨评部署与运行
 
-本仓库的真实后台与公开静态演示分开。后台支持受控本机/服务器部署；Sites 公开演示不直接承载 Python、Neo4j、Kafka 或模型权重。当前用户选择只交付GitHub仓库，不部署服务器。本机使用优先按[快速开始](quickstart.md)完成初始化与启动，不将本机端口转发至公网。
+本文说明怎样在本机或自己的服务器上运行墨评的后台服务。在线试用页是静态页面，不包含这些服务。只在本机使用时，先按[练习环境与可选服务](quickstart.md)完成初始化与启动，不要把本机端口转发到公网。
 
 ## 本机准备
 
@@ -182,14 +182,13 @@ node tests/test_workspace.mjs
 docker compose -f deploy/compose.integration.yml --profile kafka down --volumes
 ```
 
-本地真实模型检查为 `python scripts/validate_local_models.py`，只使用回环模型和原创合成作文，结果持久化在忽略目录中；已有成功结果不重复生成。它不属于学校金标准评估。具体本轮通过/失败和未测范围见 `delivery.md`。
+本地真实模型检查为 `python scripts/validate_local_models.py`，只使用回环模型和原创合成作文，结果持久化在忽略目录中；已有成功结果不重复生成。它不属于学校金标准评估。
 
-## 0.4运行边界
+## 运行边界
 
-详见[完整功能与验收操作手册](complete-workflows.md)。主任务与chunk worker必须共享数据目录和一致的路由配置；路由冻结和跨进程并发锁保存在该目录。OCR与embedding仅允许本地目标，云端评分须同时通过操作者开关、任务同意和费用上限。已有成功OCR缓存的配置变更会被明确拒绝，禁止通过删除成功缓存强行重跑。周期演进服务默认关闭，输出提案不自动发布学校量规。Docker默认包含语言识别，但不包含Torch或手写权重；手写模型在已验收本机单独准备。
+详见[进阶功能](complete-workflows.md)。主任务与chunk worker必须共享数据目录和一致的路由配置；路由冻结和跨进程并发锁保存在该目录。OCR与embedding仅允许本地目标，云端评分须同时通过操作者开关、任务同意和费用上限。已有成功OCR缓存的配置变更会被明确拒绝，禁止通过删除成功缓存强行重跑。周期演进服务默认关闭，输出提案不自动发布学校量规。Docker默认包含语言识别，但不包含Torch或手写权重；手写模型需要在本机单独准备。
 
-
-## 2026-10-15 缓存容量与版本化导出
+## 缓存容量与版本化导出
 
 `inkwise storage-status` 只读磁盘余量及 OCR、模型路由缓存的汇总元数据；不输出作业标识、路径或正文。最多检查 100,000 个目录项，超限或目录异常时 `complete=false`，此时计数只是已检查部分，不能视为全量。命令不删除文件。
 
@@ -199,8 +198,7 @@ docker compose -f deploy/compose.integration.yml --profile kafka down --volumes
 
 教师处理记录支持 `after` 游标与 `limit`（1–100），响应包含 `nextCursor`、`hasMore`；工作台可继续读取或从头查看，最多保留最近读取的 100 条，切换作业和退出清空。报告下载先按当前任务版本向服务端读取 `export-snapshot`，版本冲突时拒绝导出；文件标注学校、班级、任务版本、文字版本与 SHA-256、量规/模型/流程版本和核对时间。这是核对时的快照，之后有修改需重新下载。
 
-
-### 当前源码：原稿图片预算
+### 原稿图片预算
 
 `INKWISE_IMAGE_STORE_MAX_BYTES`默认2GiB，`INKWISE_IMAGE_STORE_MAX_FILES`默认4096、最大4096，覆盖同一私有工作区的`images`原图及历史替换稿。现有每作业替换次数上限不变。每份规范化PNG按实际字节计入，开始解码前及写入前分别检查原有`INKWISE_CACHE_MIN_FREE_BYTES`余量。每次上传最多检查4096个平面原稿项和一个边界项，随后逐页累加，不递归扫描整个数据目录或额外复制原图。
 

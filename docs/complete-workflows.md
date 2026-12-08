@@ -1,6 +1,6 @@
-# 0.4 功能与验收操作手册
+# 进阶功能
 
-日期：2026-10-12。交付目标为私有 GitHub 仓库；不部署服务器，不改变既有公开合成演示。所有真实评分仍须教师确认。
+课程参考、评测校准、多页与手写 OCR、多语言政策和混合路由的配置方法。所有评分仍须教师确认。
 
 ## 安装与配置
 
@@ -87,7 +87,7 @@ uv run inkwise --env-file <学校私有配置> attach-language-policy --tenant <
 
 ```sh
 uv run inkwise --env-file <学校私有配置> learning-cycle --tenant <学校代号>
-# 只有明确启用 EVOLUTION_ENABLED 后才可启动；本轮没有常驻运行该服务。
+# 只有明确启用 EVOLUTION_ENABLED 后才可启动。
 uv run inkwise --env-file <学校私有配置> evolution-worker --tenant <学校代号>
 ```
 
@@ -106,9 +106,7 @@ uv run python scripts/validate_long_text.py --real-local
 
 脚本只对独立合成英文长文运行，记录受理/处理延迟、Python协调进程峰值RSS、token用量、模型revision和总调用数。成功结果直接复用。已知零调用预检查失败可用 `--retry-preflight`；有剩余额度且无未知请求的已知引用失败可用 `--resume-known-failure`。这些选项不增加原12次预算，不允许无限重试。
 
-本机15,000字符真实模型处理经两次受限修复后进入教师复核，累计处理330.36秒（不计开发修复间隔），共12次调用；不是一次无中断完成的冷启动基准，也不是p95。1.5秒完整批改目标未达到。主服务接受任务约6.3ms、确认入队27.6ms，仅为单样本；Ollama进程/整机CPU和峰值内存没有完整采样，不把协调进程RSS当成模型总内存。
-
-## 本机验收入口
+## 集成检查
 
 ```sh
 docker compose -f deploy/compose.integration.yml --profile kafka up -d --wait
@@ -118,9 +116,9 @@ node tests/test_workspace.mjs
 docker compose -f deploy/compose.integration.yml --profile kafka down --volumes
 ```
 
-真实Chrome脚本是 `tests/browser_acceptance.cjs`，配合 `INKWISE_SYNTHETIC_PREVIEW=1 uv run python tests/serve_browser_fixture.py`；需要本机Chrome、Playwright、Vision可执行程序；预览程序会准备两张合成测试页并复用已有文件，详情见脚本和交付证据。没有实际学校数据时不得把此结果写成教学签核。
+真实Chrome脚本是 `tests/browser_acceptance.cjs`，配合 `INKWISE_SYNTHETIC_PREVIEW=1 uv run python tests/serve_browser_fixture.py`；需要本机Chrome、Playwright、Vision可执行程序；预览程序会准备两张合成测试页并复用已有文件。
 
-## 0.4.1 教师日常操作补充
+## 教师日常操作
 
 作业可按题目查找并翻页；候选也可翻页。候选待审核或被退回时，提交者可在候选卡片选择“修改候选”，重新核对脱敏内容和使用授权后保存，系统重新排入审核；已批准案例不能直接改写。
 
