@@ -25,3 +25,5 @@ jobs:
           version: "0.11.32"
       - run: uv sync --frozen --extra dev --extra retrieval --extra kafka
       - run: uv run --frozen --extra dev --extra retrieval --extra kafka pytest -q
+      - name: Check the trial page and workspace scripts
+        run: for file in tests/test_demo.mjs tests/test_demo_history.mjs tests/test_demo_theme.mjs tests/test_workspace.mjs; do node "$file"; done

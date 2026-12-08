@@ -47,11 +47,13 @@ def fuse_ranks(routes: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
     """Fuse canonical evidence IDs; repeated hits in a route get no bonus."""
     if k < 1:
         raise ValueError("k must be positive")
-    scores: dict[str, float] = defaultdict(float)
+    terms: dict[str, list[float]] = defaultdict(list)
     for route in routes:
         unique = dict.fromkeys(route)
         for rank, evidence_id in enumerate(unique, 1):
-            scores[evidence_id] += 1 / (k + rank)
+            terms[evidence_id].append(1 / (k + rank))
+    # fsum is exactly rounded, so the result does not depend on the order of the routes.
+    scores = {evidence_id: math.fsum(values) for evidence_id, values in terms.items()}
     return sorted(scores.items(), key=lambda item: (-item[1], item[0]))
 
 

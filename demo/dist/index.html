@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="墨评作文评阅试用页：把作文原句、评分依据和教师意见放在一起核对。">
+  <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>墨评 Inkwise · 作文批改工作台</title>
 
-  <link rel="icon" href="assets/mark.svg"><meta name="theme-color" content="#f3f0e9"><link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script>
+  <link rel="icon" href="assets/mark.svg"><meta name="theme-color" content="#f3f0e9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)"><link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到批改区</a>
@@ -16,6 +17,7 @@
       <button class="nav active" aria-label="作文批改" data-view="work" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>作文批改</button>
       <button class="nav" aria-label="规则与案例" data-view="knowledge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>规则与案例</button>
     </nav>
+    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="切换到深色外观"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
   </aside>
   <div class="shell">
     <main id="main" tabindex="-1">

@@ -14,7 +14,7 @@ from inkwise.contracts import Contract,Principal,Role,Rubric
 from inkwise.core import DIMENSIONS
 from inkwise.database import Candidate,Identity,Job,JobEvent,create_session_factory
 from inkwise.errors import DomainError
-from inkwise.evaluation import cohort,propose_weights
+from inkwise.evaluation import propose_weights
 from inkwise.cache_storage import atomic_json
 from inkwise.knowledge import compatible_anchor, read_bundle_text
 from inkwise.rubrics import RubricRepository,canonical,digest,safe_segment
