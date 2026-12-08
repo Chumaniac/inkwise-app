@@ -2,15 +2,15 @@ import { samples } from "./data.js";
 export const HISTORY_KEY = "inkwise.demo.history.v1";
 export function parseHistory(raw) {
   if (raw === null) return [];
-  if (!raw) throw Error("演示历史格式不正确，原记录已保留。");
-  if (raw.length > 400000) throw Error("演示历史超过容量限制，原记录已保留。");
+  if (!raw) throw Error("已保存的报告格式不正确，原记录已保留。");
+  if (raw.length > 400000) throw Error("已保存的报告超过容量限制，原记录已保留。");
   const value = JSON.parse(raw);
   if (
     value.version !== 1 ||
     !Array.isArray(value.items) ||
     value.items.length > 10
   )
-    throw Error("演示历史格式不正确，原记录已保留。");
+    throw Error("已保存的报告格式不正确，原记录已保留。");
   for (const item of value.items) {
     const r = item?.report,
       s = Object.values(samples).find(
