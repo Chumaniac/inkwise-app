@@ -468,40 +468,38 @@ function renderOcrReview() {
   const root = $('ocr-review'), ocr = job.ocr;
   root.replaceChildren();
   if (!ocr?.text) return;
-  if (ocr.layoutWarnings?.length) root.append(node('p', '原稿可能含分栏或文字重叠，请放大核对阅读顺序、涂改和删除线。', 'notice'));
-  if (ocr.missingPageSuspected) root.append(node('p', '页码疑似不完整，请补页或校正误识的页码后确认。', 'notice'));
+  if (ocr.layoutWarnings?.length) root.append(node('p', '请放大原稿，核对分栏顺序和涂改。', 'notice'));
+  if (ocr.missingPageSuspected) root.append(node('p', '可能缺页，请核对页码并补齐原稿。', 'notice'));
   for (const item of ocr.disagreements || []) {
-    root.append(node('p', `第 ${item.page || 1} 页存在识别分歧：${item.primary} / ${item.secondary}。请对照原图。`, 'ocr-line'));
+    root.append(node('p', `第 ${item.page || 1} 页：${item.primary} / ${item.secondary}。请对照原稿。`, 'ocr-line'));
   }
-  root.append(node('p', `识别完成：${ocr.engine}。请按原图检查文字顺序、漏字与涂改。`, 'hint'));
   const status = node('p', '', 'hint');
   status.id = 'ocr-locate-status';
   status.setAttribute('role', 'status');
-  let shown = 0;
+  const fragments = node('div');
   for (const index of (Array.isArray(ocr.uncertainLines) ? ocr.uncertainLines : []).slice(0, 100)) {
     const text = Number.isSafeInteger(index) && index >= 0 ? ocr.lines?.[index]?.text : null;
     if (typeof text !== 'string' || !text.trim()) continue;
-    const row = node('div', undefined, 'ocr-line');
     const label = text.length > 220 ? text.slice(0, 220) + '…' : text;
-    const button = node('button', `定位第 ${++shown} 条疑点`);
+    const button = node('button', label, 'ocr-line ocr-fragment');
     button.type = 'button';
+    button.setAttribute('aria-label', `定位：${label}`);
     button.addEventListener('click', () => {
       const area = $('confirmed-text'), start = area.value.indexOf(text);
       if (start < 0 || area.value.indexOf(text, start + 1) >= 0) {
-        status.textContent = start < 0 ? '当前原文中没有这段文字，请对照原稿手动核对。' : '当前原文有多处相同文字，请对照原稿手动核对。';
+        status.textContent = start < 0 ? '找不到这段文字，请对照原稿核对。' : '这段文字出现多次，请对照原稿核对。';
         return;
       }
       area.focus();
       area.setSelectionRange(start, start + text.length);
       area.scrollIntoView({ block: 'center' });
-      status.textContent = '已选中待核对文字。请对照原稿，确认后再修改。';
+      status.textContent = '';
     });
-    row.append(node('p', `需核对：${label}`), button);
-    root.append(row);
+    fragments.append(button);
   }
-  if (shown) root.append(status);
+  if (fragments.childElementCount) root.append(node('h3', '待核对的文字'), fragments, status);
   for (const item of ocr.lexiconSuggestions || []) {
-    root.append(node('p', `词库候选：${item.incorrect} → ${item.candidate}。仅供对照原稿，保留学生真正写错的内容。`, 'ocr-line'));
+    root.append(node('p', `识别建议：${item.incorrect} → ${item.candidate}。请以原稿为准。`, 'ocr-line'));
   }
 }
 function updateLength(){clearCitation();const ocrStatus=$('ocr-locate-status');if(ocrStatus)ocrStatus.textContent='';$('text-length').textContent=`${Array.from($('confirmed-text').value).length} / 15,000 字符`;$('confirm-checkbox').checked=false;}
