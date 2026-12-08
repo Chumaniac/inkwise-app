@@ -7,7 +7,6 @@ from datetime import timedelta
 from uuid import uuid4
 
 from sqlalchemy import func, select, update
-from sqlalchemy.exc import IntegrityError
 
 from inkwise.contracts import Rubric
 from inkwise.database import CallReceipt, Candidate, Job, JobEvent, create_session_factory, now
