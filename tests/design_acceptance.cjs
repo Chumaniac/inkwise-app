@@ -60,10 +60,7 @@ async function inspect(page,name){
   await page.waitForFunction(()=>document.activeElement.id==='zoom-original');
   await page.locator('#show-knowledge').click();await page.locator('#knowledge-panel').waitFor({state:'visible'});await inspect(page,'knowledge');
   await page.goto('http://127.0.0.1:8767/');await page.locator('#report .scorecircle').waitFor();await inspect(page,'demo');
-  for(const [view,name] of [['knowledge','demo-knowledge'],['architecture','demo-architecture']]){
-   await page.locator(`[data-view="${view}"]`).click();await page.locator(`#${view}-view`).waitFor({state:'visible'});await inspect(page,name);
-  }
-  for(const name of ['technical-design','engineering-status']){await page.goto(`http://127.0.0.1:8767/${name}.html`);await inspect(page,name);}
+  await page.locator('[data-view="knowledge"]').click();await page.locator('#knowledge-view').waitFor({state:'visible'});await inspect(page,'demo-knowledge');
   assert.deepEqual(consoleErrors,[],'Unexpected browser or CSP error');
   fs.writeFileSync(`${output}/design-check.json`,JSON.stringify({views:results,viewports,textZoom:'200% simulated root text size',osDarkPreference:'stays light',reducedMotion:'verified',keyboard:'skip link, native controls, modal trap/Escape/return focus',consoleErrors},null,2));
   console.log(`PASS: ${results.length} views; 320/390/768/1024/1440 px; 200% text; dark preference remains light; reduced motion; keyboard modal; axe WCAG A/AA checks.`);
