@@ -7,9 +7,24 @@ function el(tag,text,cls){const node=document.createElement(tag);if(text!==undef
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
 function setReviewPane(pane, focus=false){document.querySelector('.workspace').dataset.pane=pane;for(const key of ['paper','review'])$('pane-'+key).setAttribute('aria-pressed',String(key===pane));if(focus)$(pane==='paper'?'essay-heading':'report-heading').focus();}
 for(const key of ['paper','review'])$('pane-'+key).onclick=()=>setReviewPane(key,true);
-function updateCount(){$('char-count').textContent=`${codePointLength($('essay').value).toLocaleString()} / 15,000 字符`;$('language-label').textContent=detectLanguage($('essay').value);}
+function updateCount(){
+  const text=$('essay').value;
+  const count=codePointLength(text).toLocaleString()+' / 15,000 字符';
+  const language=detectLanguage(text);
+  if($('char-count').textContent!==count)$('char-count').textContent=count;
+  if($('language-label').textContent!==language)$('language-label').textContent=language;
+}
 function activePolicy(){return $('policy').value==='auto'?samples[current].policy:$('policy').value;}
-function invalidate(){draftChanged=true;report=null;confirmed=false;$('report-state').textContent='等待重新评阅';$('report').replaceChildren(el('div','原文或规则已更改。请核对文字后重新评阅；原报告不会继续用于确认。','pending'));$('input-error').textContent='';updateCount();}
+function invalidate(){
+  draftChanged=true;
+  if(report){
+    report=null;
+    confirmed=false;
+    $('report-state').textContent='等待重新评阅';
+    $('report').replaceChildren(el('div','原文或规则已更改。请核对文字后重新评阅；原报告不会继续用于确认。','pending'));
+  }
+  if($('input-error').textContent)$('input-error').textContent='';
+}
 function loadSample(){draftChanged=false;const sample=samples[current];$('essay-title').value=sample.title;$('essay').value=sample.text;$('policy').value='auto';$('rubric-label').textContent=sample.rubric;$('text-confirmed').checked=true;clearImage();updateCount();makeReport(true);}
 function makeReport(preview=false){
   try {
@@ -102,7 +117,7 @@ $('sample').addEventListener('change',()=>{
   }
   current=$('sample').value;
   loadSample();
-});$('essay').addEventListener('input',()=>{$('text-confirmed').checked=false;invalidate();});$('essay-title').addEventListener('input',invalidate);$('policy').addEventListener('change',()=>{$('rubric-label').textContent='语言规则已切换 · 需教师确认量规';invalidate();});$('text-confirmed').addEventListener('change',()=>{if(!$('text-confirmed').checked)invalidate();});$('grade').addEventListener('click',()=>makeReport());
+});$('essay').addEventListener('input',()=>{$('text-confirmed').checked=false;invalidate();updateCount();});$('essay-title').addEventListener('input',invalidate);$('policy').addEventListener('change',()=>{$('rubric-label').textContent='语言规则已切换 · 需教师确认量规';invalidate();});$('text-confirmed').addEventListener('change',()=>{if(!$('text-confirmed').checked)invalidate();});$('grade').addEventListener('click',()=>makeReport());
 $('reset').addEventListener('click',()=>{if((draftChanged||imageUrl||candidates.length)&&!window.confirm('重置当前的修改和待审核案例？已保存的报告会保留。'))return;current='zh';$('sample').value='zh';candidates=[];loadSample();renderKnowledge();toast('已重置。已保存的报告还在。');});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{const view=button.dataset.view;document.querySelectorAll('.view').forEach(node=>node.hidden=node.id!==`${view}-view`);document.querySelectorAll('[data-view]').forEach(node=>{node.classList.toggle('active',node===button);if(node===button)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});}));
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('work-view').hidden){e.preventDefault();makeReport();}});
