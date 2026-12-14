@@ -197,6 +197,8 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea,summary
 .session-history .button, .review-stage-nav button { min-height: 44px; }
 #clear-demo-history { color: var(--destructive); }
 @media (max-width: 540px) {
+  .pagehead { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; }
+  .pagehead .button { min-height: 44px; }
   .session-history .panelhead > div { width: 100%; display: grid; grid-template-columns: 2fr 1fr; }
   .history-row > span { flex-basis: 100%; }
   .history-row > button { flex: 1 1 6rem; }
