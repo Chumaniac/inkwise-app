@@ -13,5 +13,5 @@ export const samples = {
   dialect:{title:'外婆的厨房',language:'中文 · 方言表达',policy:'dialect',rubric:'方言表达 · 待教师选定量规',weights:[30,25,20,15,10],scores:null,text:'外婆总说：“侬慢慢吃，勿要急。”小时候，我听见这句话就知道，热腾腾的饭已经摆上桌了。\n\n厨房不大，窗边放着一盆葱。外婆切菜的时候，我坐在门口看蒸汽从锅边冒出来。那些我在课本里找不到的词，一句一句，装着家的味道。\n\n现在我到了外地上学，最想念的不是哪一道菜，而是外婆叫我吃饭的声音。',summary:'保留人物语言，交由教师确认方言量规。',feedback:[{type:'strength',title:'方言保留了人物声音',quote:'侬慢慢吃，勿要急。',body:'这是人物对话。本案例不将方言直接判为错别字；正式评分需要教师指定适用政策。',rule:'R05'},{type:'improve',title:'给不熟悉方言的读者一点线索',quote:'那些我在课本里找不到的词',body:'可结合动作或语境，让读者理解这些话表达的关心，无需全部改成普通话。',rule:'R03'}]},
 };
 export function codePointLength(text){return Array.from(text).length;}
-export function detectLanguage(text){const zh=(text.match(/[\u3400-\u9fff]/g)||[]).length;const en=(text.match(/[a-z]/gi)||[]).length;if(zh&&en)return '中英混合（字形初筛）';if(zh)return '中文（字形初筛）';if(en)return '拉丁文字（待确认）';return '语言待确认';}
+export function detectLanguage(text){const zh=/[\u3400-\u9fff]/.test(text);const en=/[a-z]/i.test(text);if(zh&&en)return '中英混合（字形初筛）';if(zh)return '中文（字形初筛）';if(en)return '拉丁文字（待确认）';return '语言待确认';}
 export function analyzeInput(text){const length=codePointLength(text);if(!text.trim())throw Error('请先输入作文正文。');if(length>15000)throw Error('正文超过 15,000 字符，请缩短后再评阅。');return {length,paragraphs:text.split(/\n\s*\n/).filter(p=>p.trim()).length,language:detectLanguage(text)};}

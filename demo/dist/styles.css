@@ -191,3 +191,15 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea,summary
    The two blocks below must stay identical; tests/test_demo_theme.mjs checks that. */
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--surface-app:#121110;--surface-card:#1a1917;--surface-muted:#22201d;--surface-elevated:#2a2824;--surface-overlay:rgba(0,0,0,.6);--text-primary:#ece8df;--text-secondary:#a8a296;--brand:#d9a3b1;--brand-hover:#e6b9c4;--brand-active:#f0cdd5;--brand-foreground:#2a1219;--border:#34312c;--border-strong:#6b655a;--focus:#d9a3b1;--info:#d9a3b1;--info-subtle:#2a1a1f;--success:#5fc98a;--success-subtle:#14261c;--warning:#e2b454;--warning-subtle:#2a2212;--destructive:#f97066;--destructive-subtle:#2d1614;--shadow-panel:none;--shadow-float:0 12px 36px rgba(0,0,0,.5);--tool-bg:#121110;--tool-surface:#1a1917;--tool-ink:#ece8df;--tool-muted:#a8a296;--tool-line:#34312c;--tool-accent:#d9a3b1;--desk-sidebar:#161513;--desk-notice:#22201d;--desk-paper:#1a1917;--desk-field-border:#3a3731;--desk-rule:#34312c;--desk-rule-soft:#2a2824;--desk-edge:#34312c;--desk-quote:#22201d;--desk-quote-edge:#6b655a;--desk-teacher:#1f1e1b;--desk-tab-rule:#34312c;--desk-tab-ink:#a8a296;--desk-tab-active:#ece8df;--desk-tab-active-edge:#d9a3b1;--desk-tab-bar:#121110;--desk-tag:#a8a296;--desk-panel-shadow:none;--desk-bar-shadow:none}}
 :root[data-theme=dark]{color-scheme:dark;--surface-app:#121110;--surface-card:#1a1917;--surface-muted:#22201d;--surface-elevated:#2a2824;--surface-overlay:rgba(0,0,0,.6);--text-primary:#ece8df;--text-secondary:#a8a296;--brand:#d9a3b1;--brand-hover:#e6b9c4;--brand-active:#f0cdd5;--brand-foreground:#2a1219;--border:#34312c;--border-strong:#6b655a;--focus:#d9a3b1;--info:#d9a3b1;--info-subtle:#2a1a1f;--success:#5fc98a;--success-subtle:#14261c;--warning:#e2b454;--warning-subtle:#2a2212;--destructive:#f97066;--destructive-subtle:#2d1614;--shadow-panel:none;--shadow-float:0 12px 36px rgba(0,0,0,.5);--tool-bg:#121110;--tool-surface:#1a1917;--tool-ink:#ece8df;--tool-muted:#a8a296;--tool-line:#34312c;--tool-accent:#d9a3b1;--desk-sidebar:#161513;--desk-notice:#22201d;--desk-paper:#1a1917;--desk-field-border:#3a3731;--desk-rule:#34312c;--desk-rule-soft:#2a2824;--desk-edge:#34312c;--desk-quote:#22201d;--desk-quote-edge:#6b655a;--desk-teacher:#1f1e1b;--desk-tab-rule:#34312c;--desk-tab-ink:#a8a296;--desk-tab-active:#ece8df;--desk-tab-active-edge:#d9a3b1;--desk-tab-bar:#121110;--desk-tag:#a8a296;--desk-panel-shadow:none;--desk-bar-shadow:none}
+
+.session-history .panelhead { flex-wrap: wrap; }
+.session-history .panelhead > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.session-history .button, .review-stage-nav button { min-height: 44px; }
+#clear-demo-history { color: var(--destructive); }
+@media (max-width: 540px) {
+  .session-history .panelhead > div { width: 100%; display: grid; grid-template-columns: 2fr 1fr; }
+  .history-row > span { flex-basis: 100%; }
+  .history-row > button { flex: 1 1 6rem; }
+  #grade { width: 100%; justify-content: center; }
+  #grade span { display: none; }
+}

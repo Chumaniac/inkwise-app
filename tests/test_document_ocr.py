@@ -105,6 +105,15 @@ def test_complex_geometry_requires_original_image_check():
     assert 'OVERLAPPING_TEXT_REQUIRES_IMAGE_CHECK' in layout_warnings([{'box':[.1,.1,.5,.05]},{'box':[.2,.1,.4,.05]}])
     assert layout_warnings([{'box':[.1,.1,.8,.05]},{'box':[.1,.2,.8,.05]}])==[]
 
+    both = [{'box': [.05, .1, .3, .05]}, {'box': [.6, .1, .3, .05]}, {'box': [.06, .1, .2, .05]}]
+    assert layout_warnings(both) == [
+        'MULTICOLUMN_REQUIRES_IMAGE_CHECK', 'OVERLAPPING_TEXT_REQUIRES_IMAGE_CHECK'
+    ]
+    spaced = [{'box': [.05, i / 200, .3, .001]} for i in range(200)]
+    assert layout_warnings([*spaced, {'box': [.6, 0, .3, .001]}]) == [
+        'LAYOUT_ANALYSIS_LIMIT_REQUIRES_IMAGE_CHECK'
+    ]
+
 @pytest.mark.asyncio
 async def test_optional_secondary_timeout_is_safe_and_cancellation_propagates(tmp_path,monkeypatch,caplog):
     import asyncio

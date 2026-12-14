@@ -54,6 +54,10 @@ def main():
                        {'dimension': dimension, 'band': 3, 'reason': 'Synthetic reason', 'suggestion': 'Synthetic suggestion',
                         'evidence': [{'start': start, 'end': start+len(quote), 'quote': quote, 'ruleId': rubric['rules'][i]['id']}]}
                        for i, dimension in enumerate(DIMENSIONS)]}))
+        db.add(Job(id='pending-sample', tenant_id='synthetic-citations', classroom_id='demo-class', owner_id='synthetic-teacher',
+                   idempotency_key='pending-sample', request_hash='pending-sample', text=text, text_hash=digest(text), text_version=1,
+                   version=1, status='needs_text_review', rubric=rubric,
+                   payload={'title': '未就绪合成任务', 'grade': 7, 'classroomId': 'demo-class', 'intent': 'assess'}))
     try:
         uvicorn.run(create_app(settings), host='127.0.0.1', port=int(os.getenv('INKWISE_PREVIEW_PORT', '18766')), access_log=False)
     finally:

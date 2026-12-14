@@ -5,6 +5,7 @@ import hashlib
 import io
 import math
 import sys
+from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -81,19 +82,30 @@ def line_crops(path: Path,folder: Path,max_lines=60):
 
 
 def layout_warnings(lines):
-    # Geometry hints are conservative; no automatic column/strike-through reconstruction.
-    warnings=set()
-    if len(lines)>200:warnings.add('LAYOUT_ANALYSIS_LIMIT_REQUIRES_IMAGE_CHECK')
-    for i,first in enumerate(lines[:200]):
-        x,y,w,h=first['box']
-        for second in lines[i+1:200]:
-            sx,sy,sw,sh=second['box']
-            vertical=max(0,min(y+h,sy+sh)-max(y,sy))
-            horizontal=max(0,min(x+w,sx+sw)-max(x,sx))
-            if vertical>min(h,sh)*.6 and max(sx-(x+w),x-(sx+sw))>.08:
-                warnings.add('MULTICOLUMN_REQUIRES_IMAGE_CHECK')
-            if min(w*h,sw*sh)>0 and vertical*horizontal/min(w*h,sw*sh)>.3:
-                warnings.add('OVERLAPPING_TEXT_REQUIRES_IMAGE_CHECK')
+    warnings = set()
+    if len(lines) > 200:
+        warnings.add('LAYOUT_ANALYSIS_LIMIT_REQUIRES_IMAGE_CHECK')
+    boxes = []
+    for line in lines[:200]:
+        x, y, w, h = line['box']
+        boxes.append((x, y, x + w, y + h, h, w * h))
+    multicolumn = overlap = False
+    for first, second in combinations(boxes, 2):
+        x, y, right, bottom, height, area = first
+        sx, sy, second_right, second_bottom, second_height, second_area = second
+        vertical = max(0, min(bottom, second_bottom) - max(y, sy))
+        if not multicolumn and vertical > min(height, second_height) * .6:
+            multicolumn = max(sx - right, x - second_right) > .08
+        if not overlap and vertical > 0:
+            smaller_area = min(area, second_area)
+            horizontal = max(0, min(right, second_right) - max(x, sx))
+            overlap = smaller_area > 0 and vertical * horizontal / smaller_area > .3
+        if multicolumn and overlap:
+            break
+    if multicolumn:
+        warnings.add('MULTICOLUMN_REQUIRES_IMAGE_CHECK')
+    if overlap:
+        warnings.add('OVERLAPPING_TEXT_REQUIRES_IMAGE_CHECK')
     return sorted(warnings)
 
 
