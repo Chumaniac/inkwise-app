@@ -4,13 +4,17 @@
 
 [![Build](https://github.com/Chumaniac/inkwise-app/actions/workflows/user-edition.yml/badge.svg?branch=main)](https://github.com/Chumaniac/inkwise-app/actions/workflows/user-edition.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-给语文和英语老师的作文批改工具。对照学生的原句打分、写评语，把修改建议和分数放进同一份报告。收到修订稿后，还能逐条看学生改了哪里。
+对照作文原文打分、写评语，导出评阅报告。收到修订稿后，逐条对比学生的修改。
 
-**[在网页上批改一篇作文](https://chumaniac.github.io/inkwise-app/)** · [下载 Mac 版（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/tag/user-2026.11.19)
+**[在线批改作文](https://chumaniac.github.io/inkwise-app/)** · [配置 Mac 本地评分模型](docs/local-model-setup.md)
 
-- **想先试一次？** 打开示例，点「打分写评语」，改一项分数，看看总分怎么变。按 Alt + 1–5 可切换评分项。
-- **想批改自己的作文？** 粘贴文字，核对原文后手动打分。网页不上传作文，也不自动评分。教师确认前导出的报告标为草稿。
-- **想让电脑辅助评分？** 安装 Mac 版并[配置本地评分模型](docs/local-model-setup.md)。对照原文核实建议，最终分数由老师确认。
+## 下载
+
+[Windows x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.15/Inkwise-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/download/user-2026.11.19/inkwise-app-macos-arm64-2026.11.19.zip) · [Linux x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.15/Inkwise-offline-linux-x64.tar.gz)
+
+网页、Windows 和 Linux 版由老师手动评分，作文留在本机。Mac 版还可用本地模型辅助评分。老师确认前，报告标为草稿。
+
+解压后，Windows 双击 `Inkwise.exe`，Linux 运行 `./Inkwise`。使用时保留终端窗口，按 Ctrl+C 退出。
 
 [![墨评的作文原文、评分与教师复核界面](docs/preview/online.png)](https://chumaniac.github.io/inkwise-app/)
 
@@ -63,7 +67,7 @@ uv sync --frozen --no-dev --python 3.12
 
 工作区在 `~/Library/Application Support/InkwiseK12/workspace`（macOS）或 `~/.local/share/inkwise-k12/workspace`（Linux）。程序只监听本机地址。`teacher-access.txt` 是登录凭据，不要上传或分享。
 
-自带的 13 套量规是练习用的草案，不是学校批准的评分标准。
+内置 13 套练习用评分表。正式评阅请按学校的评分标准核对。
 
 ## 文档
 
