@@ -43,7 +43,7 @@ function renderReport(){
   const hero=el('div',undefined,'scorehero'),circle=el('div',undefined,'scorecircle');
   circle.append(el('strong',report.scores?String(report.scores.reduce((a,b)=>a+b,0)):'—'),el('small',report.scores?'示例 / 100':'待评定'));
   const summary=el('div');summary.append(el('h3',report.summary),el('p',report.mode==='synthetic-example'?'示例分数，以教师确认为准':`${report.stats.length} 字符 · ${report.stats.paragraphs} 段 · ${report.stats.language}。当前由教师手工评定。`));hero.append(circle,summary);root.append(hero);
-  dimensions.forEach((name,i)=>{const row=el('div',undefined,'dimension'),bar=el('div',undefined,'bar'),fill=el('i');
+  dimensions.forEach((name,i)=>{const row=el('div',undefined,'dimension'),bar=el('div',undefined,'bar');
     // A native progress element avoids dynamic CSS and honors the strict CSP.
     const meter=document.createElement('progress');meter.max=report.weights[i];meter.value=report.scores?.[i]||0;meter.setAttribute('aria-label',name);bar.replaceChildren(meter);
     row.append(el('span',name),bar,el('b',report.scores?`${report.scores[i]}/${report.weights[i]}`:'待评'));root.append(row);
@@ -51,10 +51,12 @@ function renderReport(){
   const tabs=el('div',undefined,'report-tabs'),body=el('div');
   ['教学反馈','评分依据','复核记录'].forEach((name,i)=>{const b=el('button',name,`report-tab${i===0?' active':''}`);b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{for(const child of tabs.children){child.classList.remove('active');child.setAttribute('aria-pressed','false');}b.classList.add('active');b.setAttribute('aria-pressed','true');renderDetail(i,body);});tabs.append(b);});root.append(tabs,body);renderDetail(0,body);
   const teacher=el('details',undefined,'teacher');teacher.append(el('summary','教师修订评分与评语'));
-  dimensions.forEach((name,i)=>{const label=el('label',undefined,'adjust');label.append(el('span',`${name} / ${report.weights[i]}`));const input=document.createElement('input');input.id=`score-${i}`;input.type='number';input.min='0';input.max=String(report.weights[i]);input.step='1';if(report.scores)input.value=String(report.scores[i]);input.addEventListener('input',()=>{confirmed=false;report.approved=false;$('report-state').textContent='评分已修改 · 待确认';});label.append(input);teacher.append(label);});
-  const commentLabel=el('label','教师评语（修改示例分数时请说明依据）');commentLabel.htmlFor='teacher-comment';const comment=document.createElement('textarea');comment.id='teacher-comment';comment.value=report.comment||'';comment.maxLength=2000;comment.placeholder='用一条具体建议帮助学生完成下一稿';comment.addEventListener('input',()=>{confirmed=false;report.approved=false;$('report-state').textContent='评语已修改 · 待确认';});teacher.append(commentLabel,comment);root.append(teacher);
+  const progress=el('p','','rubric-progress');progress.id='rubric-progress';teacher.append(progress);
+  dimensions.forEach((name,i)=>{const label=el('label',undefined,'adjust');label.append(el('span',`${name} / ${report.weights[i]}`));const input=document.createElement('input');input.id=`score-${i}`;input.type='number';input.min='0';input.max=String(report.weights[i]);input.step='1';if(report.scores)input.value=String(report.scores[i]);input.setAttribute('aria-keyshortcuts','Alt+'+(i+1));input.addEventListener('input',reviewChanged);label.append(input);teacher.append(label);});
+  const commentLabel=el('label','教师评语（修改示例分数时请说明依据）');commentLabel.htmlFor='teacher-comment';const comment=document.createElement('textarea');comment.id='teacher-comment';comment.value=report.comment||'';comment.maxLength=2000;comment.placeholder='用一条具体建议帮助学生完成下一稿';comment.addEventListener('input',reviewChanged);teacher.append(commentLabel,comment);root.append(teacher);
   const reuse=el('label',undefined,'check'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='allow-reuse';reuse.append(checkbox,el('span','把这篇作文提交为待审核的教学案例'));root.append(reuse);
   const actions=el('div',undefined,'review-actions'),approve=el('button','确认本次评阅','button primary'),download=el('button','导出报告','button secondary');approve.id='approve';approve.addEventListener('click',approveReport);download.addEventListener('click',downloadReport);actions.append(approve,download);root.append(actions);
+  refreshRubric();
 }
 function renderDetail(index,root){
   root.replaceChildren();
@@ -83,25 +85,73 @@ function renderDetail(index,root){
     for(const note of notes)root.append(el('p',note,'evidence-card'));
   }
 }
+function readRubric(){
+  return dimensions.map((_,i)=>{
+    const field=$('score-'+i);
+    return field.value!=='' && field.validity.valid ? field.valueAsNumber : null;
+  });
+}
+function refreshRubric(){
+  const scores=readRubric();
+  const count=scores.filter(v=>v!==null).length;
+  $('rubric-progress').textContent=`已填 ${count} / 5 项 · Alt + 1–5 切换评分项`;
+  const circle=$('report').querySelector('.scorecircle');
+  circle.querySelector('strong').textContent=count===5?scores.reduce((a,b)=>a+b,0):'—';
+  circle.querySelector('small').textContent=confirmed?'确认 / 100':count!==5?'待评定':report.mode==='synthetic-example'&&report.scores?.every((v,i)=>v===scores[i])?'示例 / 100':'暂计 / 100';
+  $('report').querySelectorAll('.dimension').forEach((row,i)=>{
+    row.querySelector('progress').value=scores[i]??0;
+    row.querySelector('b').textContent=scores[i]===null?'待评':scores[i]+'/'+report.weights[i];
+  });
+}
+function reviewChanged(){
+  confirmed=false;
+  report.approved=false;
+  delete report.approvedAt;
+  $('report-state').textContent='已修改 · 待确认';
+  refreshRubric();
+}
+function editField(id){
+  setReviewPane('review');
+  $('report').querySelector('.teacher').open=true;
+  $(id).focus();
+}
+document.addEventListener('keydown',event=>{
+  if(!report || $('work-view').hidden || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Digit[1-5]$/.test(event.code))return;
+  event.preventDefault();
+  editField('score-'+(Number(event.code.slice(-1))-1));
+});
+function currentReview(allowIncomplete=false){
+  if(confirmed)return {...report};
+  const scores=readRubric();
+  const invalid=scores.findIndex((score,i)=>score===null && (!allowIncomplete || !$('score-'+i).validity.valid));
+  if(invalid!==-1){
+    editField('score-'+invalid);
+    throw Error('请为五个维度填写范围内的整数分数。');
+  }
+  const draft={...report,scores,comment:$('teacher-comment').value,approved:false};
+  if(scores.includes(null)){
+    draft.scores=null;
+    draft.draftScores=scores;
+  }
+  return draft;
+}
 function approveReport(){
   if(!report)return;
   if(confirmed){toast('本次评阅已确认。修改内容后可重新评阅。');return;}
-  const values=dimensions.map((_,i)=>$(`score-${i}`).value);
-  const scores=values.map(Number);
-  if(values.some(v=>v==='')||scores.some((v,i)=>!Number.isInteger(v)||v<0||v>report.weights[i])){toast('请为五个维度填写范围内的整数分数。');return;}
-  const comment=$('teacher-comment').value.trim();
-  if((!report.scores||scores.some((v,i)=>v!==report.scores[i]))&&!comment){toast('修改或填写评分时，请写明教师判断依据。');return;}
+  let draft;
+  try{draft=currentReview();}catch(error){toast(error.message);return;}
+  const scores=draft.scores, comment=draft.comment.trim();
+  if((!report.scores||scores.some((v,i)=>v!==report.scores[i]))&&!comment){editField('teacher-comment');toast('修改或填写评分时，请写明教师判断依据。');return;}
   draftChanged=true;
   report={...report,scores,comment,approved:true,approvedAt:new Date().toISOString()};confirmed=true;$('report-state').textContent='已确认';
-  const hero=$('report').querySelector('.scorecircle');hero.querySelector('strong').textContent=scores.reduce((a,b)=>a+b,0);hero.querySelector('small').textContent='确认 / 100';
-  $('report').querySelectorAll('.dimension').forEach((row,i)=>{row.querySelector('progress').value=scores[i];row.querySelector('b').textContent=`${scores[i]}/${report.weights[i]}`;});
+  refreshRubric();
   if($('allow-reuse').checked){
     if(report.mode!=='synthetic-example'){toast('自己输入的作文不能提交为教学案例；评阅已确认。');return;}
     if(!candidates.some(c=>c.text===report.text&&c.rubric===report.rubric)){candidates.push({...report});if(candidates.length>10)candidates.shift();renderKnowledge();}
     toast('已确认，并提交为待审核的教学案例。');
   }else toast('已确认，可以导出报告。');
 }
-function downloadReport(){if(!report)return;const payload={...report,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='inkwise-demo-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function downloadReport(){if(!report)return;let draft;try{draft=currentReview(true);}catch(error){toast(error.message);return;}const payload={...draft,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='inkwise-demo-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function renderKnowledge(){const root=$('rules-list');root.replaceChildren();for(const rule of rules){const card=el('article',undefined,'rule-item');card.append(el('h3',`${rule.id} · ${rule.title}`),el('p',rule.text),el('small','示例量规 v0.1'));root.append(card);}
   $('candidate-count').textContent=`${candidates.length} 条`;$('candidates').replaceChildren();if(!candidates.length)$('candidates').append(el('div','还没有待审核的案例。\n确认评阅时勾选“提交为教学案例”，它会出现在这里。','empty'));
   candidates.forEach((c,index)=>{const card=el('article',undefined,'rule-item'),remove=el('button','撤回','button secondary');card.append(el('h3',c.title),el('p',`教师确认 ${c.scores.reduce((a,b)=>a+b,0)} 分 · 等待教研复核`),el('small','刷新页面后清空。'));remove.addEventListener('click',()=>{candidates.splice(index,1);renderKnowledge();toast('已撤回。');});card.append(remove);$('candidates').append(card);});
@@ -135,7 +185,7 @@ function renderDemoHistory(){
 }
 $('save-demo-report').addEventListener('click',()=>{try{
  if(!report||report.mode!=='synthetic-example')throw Error('只能保存示例作文的报告。自己输入的作文请直接导出。');
- const copy=structuredClone(report);if(!confirmed){copy.comment=$('teacher-comment')?.value||'';const values=dimensions.map((_,i)=>$(`score-${i}`).value);if(!values.every((v,i)=>v!==''&&Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=copy.weights[i]))throw Error('请为五个维度填写范围内的整数分数，再保存报告。');copy.scores=values.map(Number);}
+ const copy=currentReview();
  const latestHistory=parseHistory(sessionStorage.getItem(HISTORY_KEY));
  const next=[{id:newId(),savedAt:new Date().toISOString(),report:copy},...latestHistory].slice(0,10),raw=JSON.stringify({version:1,items:next});parseHistory(raw);sessionStorage.setItem(HISTORY_KEY,raw);demoHistory=next;draftChanged=false;renderDemoHistory();$('demo-history-state').textContent='已保存。关闭标签页前可以导出。';
  }catch(error){$('demo-history-state').textContent=error.message;}});

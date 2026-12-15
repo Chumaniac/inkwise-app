@@ -22,14 +22,14 @@
   <div class="shell">
     <main id="main" tabindex="-1">
       <section id="work-view" class="view">
-        <div class="pagehead"><div><h1>作文评阅</h1><p>把作文原句、评分依据和教师意见放在一起核对。</p></div><button id="reset" class="button secondary">重置</button></div>
-        <div class="notice"><span>这是试用页：作文和分数都是预置示例，你输入的内容只留在当前浏览器。</span></div>
+        <div class="pagehead"><div><h1>作文评阅</h1><p>把作文原句、评分依据和教师意见放在一起核对。</p></div><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>重置</button></div>
+        <div class="notice"><span>示例使用预设分数。自写作文由教师评分，内容仅留在浏览器。</span></div>
         <div class="toolbar">
           <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
           <div><label for="policy">语言规则</label><select id="policy" name="policy"><option value="auto">跟随所选作文</option><option value="zh">中文书面语</option><option value="mixed">允许中英切换</option><option value="en">英语短文</option><option value="dialect">保留方言表达</option></select></div>
           <div class="rubric-chip"><small>当前量规</small><strong id="rubric-label">七年级 · 叙事文 v0.1</strong></div>
         </div>
-        <nav class="review-stage-nav" aria-label="评阅工作区"><button type="button" id="pane-paper" aria-pressed="true" aria-controls="paper-panel">01 原文与校对</button><button type="button" id="pane-review" aria-pressed="false" aria-controls="review-panel">02 报告与复核</button></nav><div class="workspace" data-pane="paper">
+        <nav class="review-stage-nav" aria-label="评阅工作区"><button type="button" id="pane-paper" aria-pressed="true" aria-controls="paper-panel">原文与校对</button><button type="button" id="pane-review" aria-pressed="false" aria-controls="review-panel">报告与复核</button></nav><div class="workspace" data-pane="paper">
           <section id="paper-panel" class="paper panel" aria-labelledby="essay-heading">
             <div class="panelhead"><h2 id="essay-heading" tabindex="-1">学生原文</h2><span class="tag">示例</span></div>
             <div class="paper-meta"><label for="essay-title">作文题目</label><input id="essay-title" maxlength="100" value="一次小小的改变" name="essay-title" autocomplete="off"></div>
@@ -42,7 +42,6 @@
           </section>
           <section id="review-panel" class="review panel" aria-labelledby="report-heading">
             <div class="panelhead"><h2 id="report-heading" tabindex="-1">评阅报告</h2><span id="report-state" class="tag amber">示例报告</span></div>
-            <div class="steps" role="group" aria-label="协作步骤"><span>01 校对</span><span>02 评分</span><span>03 复核</span><span>04 教师确认</span></div>
             <div id="report" aria-live="polite"></div>
           </section>
         </div>

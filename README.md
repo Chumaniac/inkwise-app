@@ -8,7 +8,7 @@
 
 **[在浏览器里试用 →](https://chumaniac.github.io/inkwise-app/)** · [下载 Mac 版（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/tag/user-2026.11.19)
 
-试用页使用预置的合成作文和示例分数，不连接评分模型，也不上传你输入的内容。
+试用页使用预置的合成作文和示例分数，不连接评分模型，也不上传你输入的内容。按 **Alt + 1–5** 跳到对应评分项。修改后总分会随之更新，重新确认前导出的报告标为草稿，空缺分项保留为空。
 
 [![墨评的作文原文、评分与教师复核界面](docs/preview/online.png)](https://chumaniac.github.io/inkwise-app/)
 
