@@ -127,7 +127,7 @@ $('job-next-action').addEventListener('click',()=>{
 });
 const errors={MODEL_OUTPUT_INCOMPLETE:'模型输出未完整结束，本次未生成成绩。成功步骤已保存，可恢复一次；再次失败时请检查模型与输出预算。',FEEDBACK_REWRITE_REQUIRED:'选中的评语把原词改成了相同内容，请重写该维度的依据或建议后再确认。',STORAGE_CAPACITY_EXCEEDED:'本机存储余量不足，原作业和原稿已保留；请联系管理员核对空间后再上传。',IMAGE_STORAGE_CAPACITY_EXCEEDED:'原稿存储预算已满，旧稿已保留；请联系管理员调整预算或按已批准的流程清理。',IMAGE_STORAGE_INVALID:'原稿目录暂时无法安全读取，请联系管理员检查；已有原稿未删除。',IMAGE_STORAGE_WRITE_FAILED:'原稿保存回应未确认，请先核对当前作业与本机存储，再决定是否重新上传。',OCR_REPLACEMENT_LIMIT:'本份作业的原稿替换次数已满，旧稿已保留；请新建作业继续。',REPORT_EXPORT_NOT_READY:'报告尚未就绪，请先查看报告就绪检查和下一步。',CITATION_NOT_IN_REPORT:'该引用不在当前报告中，请刷新报告核对。',CITATION_TEXT_CHANGED:'引用与当前文字不一致，请重新核对。',CACHE_CAPACITY_EXCEEDED:'当前任务保留的缓存已达到容量上限，请联系管理员核对，原有结果仍可读取。',STORAGE_CAPACITY_EXCEEDED:'存储余量不足，已停止新增处理，请联系管理员腾出空间后重试。',CACHE_STORAGE_INVALID:'保留结果校验未通过，已停止处理，请联系管理员核对。',MODEL_REPAIR_LIMIT_REACHED:'本次自动修复次数已用完，请联系管理员核对保留的结果。',LEGACY_ROUTE_RECONCILIATION_REQUIRED:'这份历史任务已有模型调用记录，请联系管理员核对后再恢复。',EVALUATION_SALT_REQUIRED:'改进评估尚未完成学校配置，请联系管理员。',EXPERIMENT_EVIDENCE_REQUIRED:'对照证据尚未满足启用要求，请先查看对照评估结果。',OCR_REPLACEMENT_LIMIT:'已达到保留原稿的替换次数上限，请手工核对原文或联系管理员。',IMAGE_UNAVAILABLE:'原稿暂不可用，请联系管理员核对已保存文件。',CANDIDATE_ALREADY_EXISTS:'这份报告已有候选，新内容尚未保存。请到候选知识中修改待审核或被退回的案例。',CANDIDATE_WITHDRAWN:'该版本候选已撤回，不能直接重复提交。',LANGUAGE_POLICY_REQUIRED:'正式量规缺少已审核语言规则，请联系教研负责人。',APPROVED_LANGUAGE_POLICY_REQUIRED:'语言规则尚未审核。',LANGUAGE_REQUIRES_TEACHER:'无法确定可评分语言，请核对原文和量规。',OCR_CACHED_CONFIGURATION_CHANGED:'识别配置已变化，原有成功转写已保留；请联系管理员恢复对应配置。',CLOUD_PROCESSING_NOT_AUTHORIZED:'本次任务没有完整云端处理授权，已停止调用。',CLOUD_COST_BOUND_EXCEEDED:'配置的最大调用费用超过本次预算，请联系管理员核对。',NO_AUTHORIZED_MODEL_ROUTE:'没有满足授权、预算和上下文限制的可用模型。',MODEL_ROUTE_CONFIGURATION_CHANGED:'本次任务的模型配置已变化，请由管理员核对已发出的请求。',MODEL_CONTEXT_BUDGET_EXCEEDED:'当前模型上下文不足，请联系管理员调整配置。',INTENT_UNCLEAR:'处理要求不够明确，请选择评分或仅校对。',EXPLANATION_REQUIRES_REPORT:'请先打开已有报告，再选择解释报告。',OCR_PAGE_LIMIT:'原稿页数超过上限，请拆分作业。',DUPLICATE_PAGE:'检测到重复原稿，请移除重复页后上传。',PAGE_ORDER_INVALID:'页码清单已变化，请刷新后重排。',PAGE_ORDER_CONFIRMATION_REQUIRED:'请核对并确认原稿页码顺序。',MISSING_PAGE_DETECTED:'正文页码提示有缺页，请补齐后重新核对。',OCR_LINE_LIMIT:'页面行数过多，请分成更小的页面或手工核对。',UNSUPPORTED_IMAGE:'请使用 PNG 或 JPEG 图片。',IMAGE_DIMENSIONS_INVALID:'图片尺寸无效或像素过多，请缩小后上传。',NORMALIZED_IMAGE_TOO_LARGE:'处理后的图片仍然过大，请降低分辨率。',OCR_TIMEOUT:'识别超时，请稍后重试或手工核对原文。',IMAGE_PROCESSOR_BUSY:'图片正在处理中，请稍后重试。',UNAUTHENTICATED:'登录凭据无效或已撤销。',FORBIDDEN:'当前身份没有此操作权限。',NOT_FOUND:'作业不存在或不属于你的任教班级。',VERSION_CONFLICT:'内容已更新，请刷新后再操作。',VERSION_OR_STATE_CONFLICT:'任务状态已变化，请刷新后再操作。',RULESET_UNAVAILABLE:'没有可用的已发布量规，请联系教研负责人。',RULESET_SCOPE_MISMATCH:'量规不适用于这个年级、体裁或语言政策。',QUEUE_FULL:'当前学校待处理任务已满，请先完成或取消已有任务。',MODEL_NOT_CONFIGURED:'尚未配置评分模型，任务保留等待处理。',PROVIDER_NOT_CONFIGURED:'尚未配置模型服务地址。',PROVIDER_TIMEOUT_UNKNOWN:'模型请求超时，处理结果未知；不会自动重复调用。',PROVIDER_RESULT_UNKNOWN_REQUIRES_REVIEW:'存在结果未知的模型请求，管理员核查前不会重复调用。',OCR_NOT_CONFIGURED:'尚未配置 OCR；可手工转写并确认原文。',OCR_NO_TEXT:'没有识别到有效文字，请检查图片或手工转写。',OCR_FAILED:'本次识别未完成，请检查原稿。',EVIDENCE_QUOTE_INVALID:'模型引用无法对应原文，结果已拦截。',MODEL_INVALID_SCHEMA:'模型返回格式不合要求，结果已拦截。',WORKER_INTERRUPTED:'执行进程中断，成功结果已保留。',BUDGET_EXCEEDED:'本次任务已达到模型调用上限。',INDEPENDENT_REVIEWER_REQUIRED:'需要另一位教研审核者处理此候选。',CANDIDATE_STATE_CONFLICT:'候选状态已改变，请刷新。',IMAGE_ALREADY_ATTACHED:'此任务已保存原稿，请新建任务上传其他原稿。',INVALID_REQUEST:'请检查表单内容与长度。',IMAGE_TOO_LARGE:'图片超过 10 MB。',INVALID_IMAGE:'图片无法识别，请使用有效 PNG 或 JPEG。',RATE_LIMITED:'操作较频繁，请稍后继续。'};
 let token='',me=null,rubrics=[],job=null,timer=null,imageUrl=null,noticeTimer=null,aborter=null,createKey=null,createFingerprint='',dirty=false,selectionVersion=0,selectionRequest=0,jobsOffset=0,candidatesOffset=0,jobsRequest=0,candidatesRequest=0;
-let eventCursor=0,eventItems=[],eventCount=0,eventRequest=0;
+let eventCursor=0,eventItems=[],eventCount=0,eventFlight=null;
 let selectionAborter=null;
 let editVersion=0,candidateKey='',candidateRecord=null,candidateLoaded=false,candidateLoading=false,candidateUncertain=false,candidateError='',candidateRequest=0,candidateAborter=null,candidatesAborter=null,candidateFocusId='',candidateFocusJob='';
 const candidateEdits=new Map();
@@ -157,7 +157,7 @@ function setJobClassrooms(ids){
     for(const id of ids){const option=node('option',id);option.value=id;select.append(option);}
   }
 }
-function resetEvents(){eventRequest++;eventCursor=0;eventItems=[];eventCount=0;$('events').replaceChildren();$('events-page').textContent='';controlDisabled('events-more',true);}
+function resetEvents(){eventFlight?.controller.abort();eventFlight=null;eventCursor=0;eventItems=[];eventCount=0;$('events').replaceChildren();$('events-page').textContent='';controlDisabled('events-more',true);}
 function node(tag,text,cls){const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(cls)element.className=cls;return element;}
 function notify(text){$('message').hidden=false;$('message').textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{$('message').textContent='';$('message').hidden=true;noticeTimer=null;},6000);}
 function sessionEnded(){return Object.assign(Error('会话已结束。'),{name:'AbortError'});}
@@ -654,9 +654,31 @@ $('candidate-form').addEventListener('submit',e=>{e.preventDefault();busy(e.subm
 
 async function loadEvents(){
   if(!job)return;
-  const id=job.id,selection=selectionVersion,request=++eventRequest;
-  const data=await api(`/jobs/${id}/events${eventCursor?`?after=${eventCursor}`:''}`);
-  if(selection!==selectionVersion||job?.id!==id||request!==eventRequest)return;
+  const id=job.id,selection=selectionVersion,version=job.version;
+  if(eventFlight?.id===id && eventFlight.selection===selection && eventFlight.version===version)
+    return eventFlight.promise;
+  eventFlight?.controller.abort();
+  const controller=new AbortController();
+  const flight={id,selection,version,controller};
+  eventFlight=flight;
+  const deadline=setTimeout(()=>controller.abort(),15000);
+  flight.promise=api(`/jobs/${id}/events${eventCursor?`?after=${eventCursor}`:''}`,{signal:controller.signal})
+    .then(data=>{
+      if(eventFlight===flight && selection===selectionVersion && job?.id===id && !controller.signal.aborted)
+        renderEventPage(data);
+    })
+    .catch(error=>{
+      if(eventFlight!==flight)return;
+      if(controller.signal.aborted)throw Error('读取进度超时，请重试。');
+      throw error;
+    })
+    .finally(()=>{
+      clearTimeout(deadline);
+      if(eventFlight===flight)eventFlight=null;
+    });
+  return flight.promise;
+}
+function renderEventPage(data){
   const fresh=data.items.filter(item=>item.id>eventCursor);
   eventCount+=fresh.length;
   eventCursor=Math.max(eventCursor,data.nextCursor||0,...fresh.map(item=>item.id));
@@ -677,15 +699,27 @@ function schedulePoll(attempt=0){
   stopPolling();if(!job||!token||mutationRecovery?.id===job.id||!['queued','running','ocr_queued','ocr_running'].includes(job.status))return;
   const id=job.id;
   timer=setTimeout(async()=>{
-    aborter=new AbortController();
+    const controller=new AbortController();
+    aborter=controller;
+    const current=()=>aborter===controller && job?.id===id && mutationRecovery?.id!==id;
+    const deadline=setTimeout(()=>controller.abort(),15000);
     try{
-      const next=await api(`/jobs/${id}`,{signal:aborter.signal});if(job?.id!==id||mutationRecovery?.id===id)return;
-      const fill=job.status==='ocr_running'||job.status==='ocr_queued';job=next;renderJob(fill);await loadEvents();schedulePoll();
+      const next=await api(`/jobs/${id}`,{signal:controller.signal});
+      clearTimeout(deadline);
+      if(!current())return;
+      if(controller.signal.aborted)throw Error('读取超时');
+      if(next.version<job.version){schedulePoll();return;}
+      const fill=job.status==='ocr_running'||job.status==='ocr_queued';
+      job=next;renderJob(fill);await loadEvents();
+      if(current())schedulePoll();
     }catch(error){
-      if(error.name!=='AbortError'&&job?.id===id&&token){
+      if(current()&&token&&(error.name!=='AbortError'||controller.signal.aborted)){
         notify(attempt<5?'连接暂时中断，正在重新读取处理状态。':'状态更新暂时中断，请重新选择作业以继续。');
         if(attempt<5)schedulePoll(attempt+1);
       }
+    }finally{
+      clearTimeout(deadline);
+      if(aborter===controller)aborter=null;
     }
   },Math.min(2000*2**attempt,30000));
 }

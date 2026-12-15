@@ -523,9 +523,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/jobs/{job_id}/events")
     def events(job_id: str, user: User, after: Annotated[int, Query(ge=0, le=2**63-1)] = 0,
                limit: Annotated[int, Query(ge=1, le=100)] = 100, db=DB):
-        get_job(db, user, job_id)
-        rows = db.scalars(select(JobEvent).where(JobEvent.tenant_id == user.tenant_id,
-                JobEvent.job_id == job_id, JobEvent.id > after).order_by(JobEvent.id).limit(limit+1)).all()
+        # A null event marks an authorized empty page. No job row means no access.
+        rows = db.execute(
+            select(JobEvent.id, JobEvent.event, JobEvent.job_version, JobEvent.created_at)
+            .select_from(Job)
+            .outerjoin(JobEvent, and_(JobEvent.job_id == Job.id,
+                                     JobEvent.tenant_id == Job.tenant_id,
+                                     JobEvent.id > after))
+            .where(Job.id == job_id, *job_scope(user))
+            .order_by(JobEvent.id).limit(limit + 1)
+        ).all()
+        if not rows:
+            raise DomainError("NOT_FOUND", 404)
+        if rows[0].id is None:
+            rows = []
         page = rows[:limit]
         return {"items": [{"id": e.id, "event": e.event, "version": e.job_version,
                            "createdAt": utc_iso(e.created_at)} for e in page],

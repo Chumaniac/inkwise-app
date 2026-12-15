@@ -392,3 +392,24 @@ def test_readiness_is_public_and_runtime_configuration_is_scoped(client):
     assert details.status_code == 200
     assert set(details.json()) == {"modelConfigured", "ocrConfigured"}
     assert all(isinstance(value, bool) for value in details.json().values())
+
+
+def test_poll_events_reads_only_authorized_event_metadata(client):
+    from sqlalchemy import event
+    job = create(client).json()
+    reads = []
+    with client.app.state.sessions() as db:
+        engine = db.get_bind()
+
+    def record(conn, cursor, statement, *args):
+        if statement.lstrip().upper().startswith("SELECT") and "job" in statement:
+            reads.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        page = client.get(f"/api/v1/jobs/{job['id']}/events?after=999", headers=auth())
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert page.json() == {"items": [], "nextCursor": 999, "hasMore": False, "limit": 100}
+    assert len(reads) == 1
+    assert not any(column in reads[0] for column in ("jobs.payload", "jobs.text", "jobs.result", "job_events.detail"))

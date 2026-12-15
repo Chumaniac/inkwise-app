@@ -856,3 +856,43 @@ for(const code of ['STORAGE_CAPACITY_EXCEEDED','IMAGE_STORAGE_CAPACITY_EXCEEDED'
  assert.equal(app.element('workspace').dataset.queue,'closed');
  console.log('PASS: logout closes the mobile classroom queue before another login');
 }
+
+{
+  const pending=[];
+  const app=workspace((path,options)=>new Promise(resolve=>pending.push({resolve,signal:options.signal})));
+  app.run("token='synthetic';job={id:'a',status:'running'}");
+  const reads=Array.from({length:32},()=>app.run('loadEvents()'));
+  assert.equal(pending.length,1,'polling and manual refresh share the same event page');
+  app.run('resetEvents()');
+  assert.ok(pending[0].signal.aborted);
+  const newer=app.run('loadEvents()');
+  pending[0].resolve(response({items:[],nextCursor:90}));
+  await Promise.all(reads);
+  const shared=app.run('loadEvents()');
+  assert.equal(pending.length,2);
+  pending[1].resolve(response({items:[],nextCursor:8}));
+  await Promise.all([newer,shared]);
+  assert.equal(app.run('eventCursor'),8);
+}
+{
+  let finish;
+  const app=workspace(()=>new Promise(resolve=>finish=resolve));
+  app.run("token='synthetic';job={id:'same',status:'running',version:2};schedulePoll()");
+  const tick=[...app.timers.values()].find(t=>t.delay===2000).fn();
+  app.run("stopPolling();job={id:'same',status:'cancelled',version:3}");
+  finish(response({id:'same',status:'running',version:2}));
+  await flush();
+  assert.equal(app.run('job.version'),3,'a superseded poll cannot undo cancellation');
+  await tick;
+}
+{
+  const app=workspace((path,{signal})=>new Promise((_,reject)=>{
+    signal.addEventListener('abort',()=>reject(Object.assign(Error(),{name:'AbortError'})));
+  }));
+  app.run("token='synthetic';job={id:'same',status:'running'};schedulePoll()");
+  const tick=[...app.timers.values()].find(t=>t.delay===2000).fn();
+  [...app.timers.values()].find(t=>t.delay===15000).fn();
+  await tick;
+  assert.ok([...app.timers.values()].some(t=>t.delay===4000));
+}
+console.log('PASS: duplicate reads share one page and stale or timed-out polls cannot replace newer state');
