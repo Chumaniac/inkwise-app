@@ -4,11 +4,13 @@
 
 [![Build](https://github.com/Chumaniac/inkwise-app/actions/workflows/user-edition.yml/badge.svg?branch=main)](https://github.com/Chumaniac/inkwise-app/actions/workflows/user-edition.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-给语文和英语教师用的作文评阅工具：把作文原句、评分依据和教师意见放在一起核对，再导出评阅报告。默认在你自己的电脑上评分，分数由教师确认后才生效。
+给语文和英语老师的作文批改工具。对照学生的原句打分、写评语，把修改建议和分数放进同一份报告。收到修订稿后，还能逐条看学生改了哪里。
 
-**[在浏览器里试用 →](https://chumaniac.github.io/inkwise-app/)** · [下载 Mac 版（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/tag/user-2026.11.19)
+**[在网页上批改一篇作文](https://chumaniac.github.io/inkwise-app/)** · [下载 Mac 版（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/tag/user-2026.11.19)
 
-选择示例，点击 **打分写评语** 即可改分。也可以粘贴自己的作文，核对原文后手动打分。试用页不会自动评分或上传作文。按 **Alt + 1–5** 跳到对应评分项。连续输入评语时，五个评分条保持不动。修改后总分会随之更新，重新确认前导出的报告标为草稿，空缺分项保留为空。
+- **想先试一次？** 打开示例，点「打分写评语」，改一项分数，看看总分怎么变。按 Alt + 1–5 可切换评分项。
+- **想批改自己的作文？** 粘贴文字，核对原文后手动打分。网页不上传作文，也不自动评分。教师确认前导出的报告标为草稿。
+- **想让电脑辅助评分？** 安装 Mac 版并[配置本地评分模型](docs/local-model-setup.md)。对照原文核实建议，最终分数由老师确认。
 
 [![墨评的作文原文、评分与教师复核界面](docs/preview/online.png)](https://chumaniac.github.io/inkwise-app/)
 

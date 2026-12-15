@@ -557,7 +557,7 @@ function renderReport(){
   }
   const overview=node('div',undefined,'report-overview'),scoreBlock=node('div',undefined,'report-score-block'),context=node('div',undefined,'report-overview-context');
   scoreBlock.append(node('p',job.review?'教师终评':'评分建议','report-score-label'),node('div',`${job.review?.total??job.result.total} / 100`,'score-total'));
-  context.append(node('p',job.review?'教师已确认':'模型建议 · 待教师复核','report-confirmation'),node('p',`${job.result.scores.length} 个评分维度 · 按当前量规核对原文依据`,'hint'));
+  context.append(node('p',job.review?'教师已确认':'模型建议 · 待教师复核','report-confirmation'),node('p',`${job.result.scores.length} 个评分维度 · 对照评分标准查看原句`,'hint'));
   overview.append(scoreBlock,context);root.append(overview);
   const warnings={LIVE_WEIGHT_EXPERIMENT:'本次模型建议使用已批准的对照聚合权重；教师终分仍按原量规确认。',LANGUAGE_DETECTION_UNCERTAIN:'部分片段的语言无法可靠识别，请教师核对。',OUTSIDE_LANGUAGE_REQUIRES_TEACHER:'正文含当前规则范围外的语言片段，需教师检查。',LANGUAGE_DETECTOR_UNAVAILABLE:'本机语言识别组件未安装，目前仅有字符提示。',POSSIBLE_DUPLICATE_FEEDBACK_TEACHER_REVIEW:'多个维度可能重复指出同一问题，请核对并避免重复扣分。',SYNTHETIC_RUBRIC_NOT_SCHOOL_STANDARD:'使用合成示例量规，不代表学校正式标准。',TEACHER_ARBITRATION_REQUIRED:'存在评分分歧，请教师重点复核。',REFLECTION_UNAVAILABLE_TEACHER_REVIEW:'反思复核未完成，请教师逐项审核。',REVISION_UNAVAILABLE_TEACHER_REVIEW:'自动修订未完成，保留已验证初评，请教师裁决。',PARAGRAPH_REASONING_REQUIRES_REVIEW:'原文只显示一个段落，请核对模型关于多段结构的解释。'};
   if(!job.review&&job.result.experiment?.mode==='shadow'&&job.result.experiment.status==='active')evaluation.append(node('p',`影子对照候选总分：${job.result.experiment.shadowTotal}，未替换当前评分建议。`,'hint'));

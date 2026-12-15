@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="墨评作文评阅试用页：核对原文，打分并写下评语。">
+  <meta name="description" content="给语文和英语老师的作文批改工具。对照原文评分、写评语，下载评阅报告。">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>墨评 Inkwise · 作文批改工作台</title>
@@ -22,8 +22,8 @@
   <div class="shell">
     <main id="main" tabindex="-1">
       <section id="work-view" class="view">
-        <div class="pagehead"><div><h1>作文评阅</h1><p>核对原文，打分并写下评语。</p></div><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
-        <p class="privacy-note">可粘贴自己的作文，手动评分。内容不会上传。</p>
+        <div class="pagehead"><div><h1>作文评阅</h1><p>对照原文打分、写评语，导出给学生的评阅报告。</p></div><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
+        <p class="privacy-note">先点“打分写评语”试改示例，也可以粘贴自己的作文。网页由老师手动评分，作文不会上传。</p>
         <div class="toolbar">
           <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
           <div><label for="policy">语言规则</label><select id="policy" name="policy"><option value="auto">跟随所选作文</option><option value="zh">中文书面语</option><option value="mixed">允许中英切换</option><option value="en">英语短文</option><option value="dialect">保留方言表达</option></select></div>
