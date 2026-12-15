@@ -50,7 +50,13 @@ function renderReport(){
   displayRubric(report.mode==='synthetic-example'?report.rubric:'请确认评分标准');
   const root=$('report');root.replaceChildren();
   const hero=el('div',undefined,'scorehero'),circle=el('div',undefined,'scorecircle');
-  circle.append(el('strong'),el('small'));
+  const gauge=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  gauge.setAttribute('viewBox','0 0 100 100');
+  gauge.setAttribute('aria-hidden','true');
+  const arc=document.createElementNS(gauge.namespaceURI,'circle');
+  for(const [key,value] of Object.entries({cx:50,cy:50,r:46,pathLength:100}))arc.setAttribute(key,value);
+  gauge.append(arc);
+  circle.append(gauge,el('strong'),el('small'));
   const summary=el('div');summary.append(el('h3',report.summary),el('p',report.mode==='synthetic-example'?'示例分数，以教师确认为准':`${report.stats.length} 字符 · ${report.stats.paragraphs} 段 · ${report.stats.language}。当前由教师手工评定。`));hero.append(circle,summary);root.append(hero);
   dimensions.forEach((name,i)=>{const row=el('div',undefined,'dimension'),bar=el('div',undefined,'bar');
     // A native progress element avoids dynamic CSS and honors the strict CSP.
@@ -105,7 +111,9 @@ function refreshRubric(){
   const count=scores.filter(v=>v!==null).length;
   $('rubric-progress').textContent=`已填 ${count} / 5 项 · Alt + 1–5 切换评分项`;
   const circle=$('report').querySelector('.scorecircle');
-  circle.querySelector('strong').textContent=count===5?scores.reduce((a,b)=>a+b,0):'—';
+  const total=count===scores.length?scores.reduce((a,b)=>a+b,0):null;
+  circle.querySelector('strong').textContent=total??'—';
+  circle.querySelector('circle').setAttribute('stroke-dasharray',`${total??0} 100`);
   circle.querySelector('small').textContent=confirmed?'确认 / 100':count!==5?'待评定':report.mode==='synthetic-example'&&report.scores?.every((v,i)=>v===scores[i])?'示例 / 100':'暂计 / 100';
   $('report').querySelectorAll('.dimension').forEach((row,i)=>{
     row.querySelector('progress').value=scores[i]??0;
