@@ -45,7 +45,7 @@ def finalize(sessions, job, *, status, diagnostic_category=None, **values):
         raise ValueError('Invalid diagnostic category')
     with sessions.begin() as db:
         if status == 'teacher_review':
-            from inkwise.reassessments import assert_assessment_binding
+            from inkwise.revision_binding import assert_assessment_binding
             current = db.get(Job, job.id)
             if current is not None:
                 assert_assessment_binding(db, current)

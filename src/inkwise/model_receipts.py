@@ -18,7 +18,7 @@ def lock_job_lease(db, job, status="running"):
     ).values(lease_until=Job.lease_until))
     if result.rowcount != 1:
         raise DomainError("JOB_CANCELLED")
-    from inkwise.reassessments import assert_assessment_binding
+    from inkwise.revision_binding import assert_assessment_binding
     current = db.get(Job, job.id)
     assert_assessment_binding(db, current)
 

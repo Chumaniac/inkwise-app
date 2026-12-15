@@ -6,25 +6,14 @@ import logging
 import math
 from uuid import UUID, uuid4
 
-from pydantic import Field
 from sqlalchemy import select, update
 
-from inkwise.contracts import Contract, Dimension, Evidence, Rubric
+from inkwise.contracts import ChunkFeedback, Finding as Finding, Rubric
 from inkwise.core import split_text
 from inkwise.database import CallReceipt, ChunkTask, Job, JobEvent, Outbox, create_session_factory, now
 from inkwise.errors import DomainError, failure_category
 from inkwise.providers import CallBudget, validate_evidence
 from inkwise.rubrics import canonical, digest
-
-
-class Finding(Contract):
-    dimension: Dimension
-    evidence: Evidence
-    suggestion: str = Field(min_length=1,max_length=700)
-
-
-class ChunkFeedback(Contract):
-    findings: list[Finding] = Field(max_length=12)
 
 
 def prepare_chunks(sessions,job,settings):

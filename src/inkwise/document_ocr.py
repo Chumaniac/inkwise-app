@@ -1,18 +1,16 @@
 """Bounded multi-page OCR, image geometry, uncertain-line comparison and durable reuse."""
 import asyncio
-import logging
 import hashlib
 import io
 import math
-import sys
 from itertools import combinations
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image,ImageOps
 
-from inkwise.errors import DomainError, failure_category, scope_denied
+from inkwise.ocr import compare_uncertain_lines, line_crops, run_trocr, trocr_page
+from inkwise.errors import DomainError
 from inkwise.cache_storage import ensure_cache_capacity, read_cache_json, OCR_WRITE_RESERVE, MAX_CACHE_INPUT_BYTES
 from inkwise.cache_storage import atomic_json
 from inkwise.rubrics import canonical,digest,safe_segment
@@ -51,36 +49,6 @@ def original_box(box,geometry):
     return [left,top,max(0,right-left),max(0,bottom-top)]
 
 
-def line_crops(path: Path,folder: Path,max_lines=60):
-    """Projection fallback for single-column pages; complex layouts require review."""
-    with Image.open(path) as image:
-        gray=ImageOps.autocontrast(image.convert('L'))
-        small=gray.copy();small.thumbnail((1600,2400))
-        mask=np.asarray(small)<170
-        occupied=mask.mean(axis=1)>.003
-        intervals=[];start=None;last=None
-        for y,value in enumerate(occupied):
-            if value:
-                if start is None:start=y
-                last=y
-            elif start is not None and y-last>3:
-                if last-start>=3:intervals.append((start,last+1))
-                start=last=None
-        if start is not None and last-start>=3:intervals.append((start,last+1))
-        if len(intervals)>max_lines:raise DomainError('OCR_LINE_LIMIT',422)
-        rows=[]
-        for index,(top,bottom) in enumerate(intervals):
-            columns=np.where(mask[top:bottom].any(axis=0))[0]
-            if not len(columns):continue
-            x0=max(0,int(columns[0])-3);x1=min(small.width,int(columns[-1])+4)
-            y0=max(0,top-3);y1=min(small.height,bottom+3)
-            box=[x0/small.width,y0/small.height,(x1-x0)/small.width,(y1-y0)/small.height]
-            target=folder/f'line-{index}.png'
-            image.crop((box[0]*image.width,box[1]*image.height,(box[0]+box[2])*image.width,(box[1]+box[3])*image.height)).save(target)
-            rows.append({'path':str(target),'box':box})
-        return rows
-
-
 def layout_warnings(lines):
     warnings = set()
     if len(lines) > 200:
@@ -114,70 +82,6 @@ def file_signature(path):
     try:
         info=path.stat();return [str(path.resolve()),info.st_size,info.st_mtime_ns]
     except FileNotFoundError:return [str(path),'missing']
-
-
-async def run_trocr(settings,rows):
-    from inkwise.ocr import run_ocr_process
-    from inkwise.routing import model_capacity
-    weights=settings.ocr_model_path/'model.safetensors'
-    if not weights.is_file() or weights.stat().st_size>1_600_000_000:
-        raise DomainError('OCR_MODEL_SIZE_OR_FILE_INVALID')
-    capacity=settings.model_copy(update={'model_base_url':'local-trocr','model_global_concurrency':1})
-    async with model_capacity(capacity):
-        return await run_ocr_process([sys.executable,'-m','inkwise.trocr','--model',str(settings.ocr_model_path.resolve())],
-            settings.ocr_timeout_seconds,canonical({'lines':rows}).encode())
-
-
-async def trocr_page(path,settings):
-    from inkwise.ocr import run_ocr_process
-    if not settings.ocr_model_path.is_dir():raise DomainError('OCR_SECONDARY_NOT_CONFIGURED',503)
-    with TemporaryDirectory(prefix='inkwise-lines-') as temporary:
-        rows=await asyncio.to_thread(line_crops,path,Path(temporary),settings.ocr_max_lines)
-        if not rows:raise DomainError('OCR_NO_TEXT',422)
-        return await run_trocr(settings,rows)
-
-
-async def compare_uncertain_lines(path,result,settings,language):
-    from inkwise.ocr import run_ocr_process,OCRResult
-    from inkwise.benchmarks import edit_distance
-    if settings.ocr_secondary_backend=='disabled' or language=='zh' or language=='dialect':
-        return {**result,'secondaryStatus':'not-configured-for-language','disagreements':[]}
-    indices=sorted(range(len(result['lines'])),key=lambda i:result['lines'][i]['confidence'])[:settings.ocr_secondary_max_lines]
-    indices=[i for i in indices if not any('\u3400'<=c<='\u9fff' for c in result['lines'][i]['text'])]
-    if not indices:return {**result,'secondaryStatus':'no-eligible-lines','disagreements':[]}
-    try:
-        if settings.ocr_secondary_backend!='trocr' or not settings.ocr_model_path.is_dir():
-            raise DomainError('OCR_SECONDARY_NOT_CONFIGURED')
-        with TemporaryDirectory(prefix='inkwise-comparison-') as temporary:
-            rows=[]
-            with Image.open(path) as image:
-                for index in indices:
-                    x,y,w,h=result['lines'][index]['box']
-                    box=(max(0,x*image.width-3),max(0,y*image.height-3),min(image.width,(x+w)*image.width+3),min(image.height,(y+h)*image.height+3))
-                    if box[2]<=box[0] or box[3]<=box[1]:continue
-                    target=Path(temporary)/f'{index}.png';image.crop(box).save(target)
-                    rows.append({'path':str(target),'box':[x,y,w,h],'index':index})
-            if not rows:return {**result,'secondaryStatus':'no-eligible-lines','disagreements':[]}
-            raw=await run_trocr(settings,rows)
-            secondary=OCRResult.model_validate(raw)
-            if len(secondary.lines)!=len(rows):raise DomainError('OCR_INVALID_RESPONSE')
-            disagreements=[]
-            for source,line in zip(rows,secondary.lines):
-                index=source['index'];primary=result['lines'][index]['text']
-                distance=edit_distance(primary,line.text)/max(1,len(primary),len(line.text))
-                if distance>settings.ocr_disagreement_threshold:
-                    disagreements.append({'line':index,'primary':primary,'secondary':line.text,'distance':distance,'requiresImageCheck':True})
-            # Keep the primary transcript immutable; alternatives are never silently substituted.
-            return {**result,'secondaryStatus':'compared','secondaryEngine':secondary.engine,
-                'comparedLines':len(rows),'disagreements':disagreements,
-                'uncertainLines':sorted(set(result['uncertainLines'])|{row['line'] for row in disagreements})}
-    except asyncio.CancelledError:raise
-    except Exception as error:
-        if scope_denied(error): raise
-        category=failure_category(error)
-        logging.getLogger(__name__).warning('ocr.secondary degraded category=%s', category)
-        return {**result,'secondaryStatus':'unavailable-requires-teacher','disagreements':[],
-                'secondaryFailureCategory':category}
 
 
 def missing_pages(text,count):

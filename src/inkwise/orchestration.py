@@ -87,7 +87,7 @@ def explain_report(job):
 
 
 async def proofread_job(gateway,job,rubric,budget,findings=None):
-    from inkwise.chunks import ChunkFeedback
+    from inkwise.contracts import ChunkFeedback
     from inkwise.providers import validate_evidence
     if findings is None:
         response=await gateway.complete(ChunkFeedback,'仅检查词汇、拼写、语法和标点，不评分、不代写。每条建议必须引用确认原文。',

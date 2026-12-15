@@ -7,11 +7,12 @@ from sqlalchemy import select
 from inkwise.cache_storage import ensure_free_space
 from inkwise.contracts import JobCreate, Rubric
 from inkwise.core import DIMENSIONS
-from inkwise.database import Job, RevisionAssessment, WritingRevision, now, utc_iso
+from inkwise.database import RevisionAssessment, now, utc_iso
 from inkwise.errors import DomainError
 from inkwise.handoff import metadata
 from inkwise.report_readiness import inspect_report
-from inkwise.revisions import assert_source, get_revision, source_job
+from inkwise.revision_binding import assert_assessment_binding
+from inkwise.revisions import get_revision, source_job
 from inkwise.rubrics import canonical, digest
 from inkwise.service import create_job, event, get_job
 
@@ -19,29 +20,6 @@ from inkwise.service import create_job, event, get_job
 def _association(db, tenant, revision_id):
     return db.scalar(select(RevisionAssessment).where(
         RevisionAssessment.tenant_id == tenant, RevisionAssessment.revision_id == revision_id))
-
-
-def assert_assessment_binding(db, child):
-    """Recheck source pins before each provider reservation and final result write."""
-    link = db.scalar(select(RevisionAssessment).where(
-        RevisionAssessment.child_job_id == child.id, RevisionAssessment.tenant_id == child.tenant_id))
-    if link is None:
-        return
-    parent = db.scalar(select(Job).where(Job.id == link.source_job_id, Job.tenant_id == link.tenant_id))
-    revision = db.scalar(select(WritingRevision).where(WritingRevision.id == link.revision_id,
-        WritingRevision.job_id == link.source_job_id, WritingRevision.tenant_id == link.tenant_id))
-    if parent is None or revision is None or parent.status not in ('approved', 'published'):
-        raise DomainError('REASSESSMENT_SOURCE_UNAVAILABLE')
-    assert_source(parent, revision)
-    pins = link.binding
-    if (revision.status != 'confirmed' or revision.version != link.revision_version
-            or revision.source_binding != pins['source'] or digest(revision.text) != pins['revisionTextHash']
-            or child.classroom_id != link.classroom_id or parent.classroom_id != link.classroom_id
-            or child.text_version != 1 or digest(child.text) != pins['revisionTextHash']
-            or child.text_hash != pins['revisionTextHash'] or child.text != revision.text
-            or digest(canonical(child.rubric)) != pins['rubricHash']
-            or digest(canonical(child.payload)) != pins['payloadHash'] or child.image_id or child.ocr):
-        raise DomainError('REASSESSMENT_BINDING_CHANGED')
 
 
 def _bands(value):

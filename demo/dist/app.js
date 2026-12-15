@@ -41,12 +41,12 @@ function makeReport(preview=false){
 function renderReport(){
   const root=$('report');root.replaceChildren();
   const hero=el('div',undefined,'scorehero'),circle=el('div',undefined,'scorecircle');
-  circle.append(el('strong',report.scores?String(report.scores.reduce((a,b)=>a+b,0)):'—'),el('small',report.scores?'示例 / 100':'待评定'));
+  circle.append(el('strong'),el('small'));
   const summary=el('div');summary.append(el('h3',report.summary),el('p',report.mode==='synthetic-example'?'示例分数，以教师确认为准':`${report.stats.length} 字符 · ${report.stats.paragraphs} 段 · ${report.stats.language}。当前由教师手工评定。`));hero.append(circle,summary);root.append(hero);
   dimensions.forEach((name,i)=>{const row=el('div',undefined,'dimension'),bar=el('div',undefined,'bar');
     // A native progress element avoids dynamic CSS and honors the strict CSP.
-    const meter=document.createElement('progress');meter.max=report.weights[i];meter.value=report.scores?.[i]||0;meter.setAttribute('aria-label',name);bar.replaceChildren(meter);
-    row.append(el('span',name),bar,el('b',report.scores?`${report.scores[i]}/${report.weights[i]}`:'待评'));root.append(row);
+    const meter=document.createElement('progress');meter.max=report.weights[i];meter.setAttribute('aria-label',name);bar.replaceChildren(meter);
+    row.append(el('span',name),bar,el('b'));root.append(row);
   });
   const tabs=el('div',undefined,'report-tabs'),body=el('div');
   ['教学反馈','评分依据','复核记录'].forEach((name,i)=>{const b=el('button',name,`report-tab${i===0?' active':''}`);b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{for(const child of tabs.children){child.classList.remove('active');child.setAttribute('aria-pressed','false');}b.classList.add('active');b.setAttribute('aria-pressed','true');renderDetail(i,body);});tabs.append(b);});root.append(tabs,body);renderDetail(0,body);
@@ -103,12 +103,14 @@ function refreshRubric(){
     row.querySelector('b').textContent=scores[i]===null?'待评':scores[i]+'/'+report.weights[i];
   });
 }
-function reviewChanged(){
+function reviewChanged(event){
+  if(event.target.id==='teacher-comment'&&!confirmed&&$('report-state').textContent==='已修改 · 待确认')return;
+  const wasConfirmed=confirmed;
   confirmed=false;
   report.approved=false;
   delete report.approvedAt;
   $('report-state').textContent='已修改 · 待确认';
-  refreshRubric();
+  if(wasConfirmed||event.target.id!=='teacher-comment')refreshRubric();
 }
 function editField(id){
   setReviewPane('review');
@@ -151,7 +153,12 @@ function approveReport(){
     toast('已确认，并提交为待审核的教学案例。');
   }else toast('已确认，可以导出报告。');
 }
-function downloadReport(){if(!report)return;let draft;try{draft=currentReview(true);}catch(error){toast(error.message);return;}const payload={...draft,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='inkwise-demo-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function downloadReport(){if(!report)return;let draft;try{draft=currentReview(true);}catch(error){toast(error.message);return;}const payload={...draft,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};downloadJson(payload,'inkwise-demo-report.json');}
+function downloadJson(data,name){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function renderKnowledge(){const root=$('rules-list');root.replaceChildren();for(const rule of rules){const card=el('article',undefined,'rule-item');card.append(el('h3',`${rule.id} · ${rule.title}`),el('p',rule.text),el('small','示例量规 v0.1'));root.append(card);}
   $('candidate-count').textContent=`${candidates.length} 条`;$('candidates').replaceChildren();if(!candidates.length)$('candidates').append(el('div','还没有待审核的案例。\n确认评阅时勾选“提交为教学案例”，它会出现在这里。','empty'));
   candidates.forEach((c,index)=>{const card=el('article',undefined,'rule-item'),remove=el('button','撤回','button secondary');card.append(el('h3',c.title),el('p',`教师确认 ${c.scores.reduce((a,b)=>a+b,0)} 分 · 等待教研复核`),el('small','刷新页面后清空。'));remove.addEventListener('click',()=>{candidates.splice(index,1);renderKnowledge();toast('已撤回。');});card.append(remove);$('candidates').append(card);});
@@ -179,7 +186,7 @@ function renderDemoHistory(){
  $('demo-history-list').replaceChildren();
  for(const item of demoHistory){const row=el('article',undefined,'history-row'),open=el('button','打开报告','button secondary'),download=el('button','导出 JSON','button secondary');row.append(el('strong',item.report.title),el('span',`${item.report.scores?item.report.scores.reduce((a,b)=>a+b,0)+' 分':'待评定'} · ${item.report.approved?'已确认':'待复核'} · ${new Date(item.savedAt).toLocaleString('zh-CN')}`));
  open.addEventListener('click',()=>{if(!window.confirm('载入这份已保存报告？当前未保存编辑将被替换。'))return;const match=Object.entries(samples).find(([,s])=>s.text===item.report.text);draftChanged=false;current=match[0];$('sample').value=current;$('essay-title').value=item.report.title;$('essay').value=item.report.text;$('policy').value=item.report.policy;$('text-confirmed').checked=true;clearImage();updateCount();report=structuredClone(item.report);confirmed=report.approved;renderReport();$('report-state').textContent='已载入保存的报告 · '+(confirmed?'当时已确认':'待教师复核');setReviewPane('review',true);});
- download.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(item,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='inkwise-saved-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});row.append(open,download);$('demo-history-list').append(row);}
+ download.addEventListener('click',()=>downloadJson(item,'inkwise-saved-report.json'));row.append(open,download);$('demo-history-list').append(row);}
  if(!demoHistory.length&&!historyInvalid)$('demo-history-state').textContent='还没有保存报告。';
  $('save-demo-report').disabled=historyInvalid;
 }

@@ -153,7 +153,7 @@ def review_job(db: Session, principal: Principal, job_id: str, body: Review) -> 
     job = get_job(db, principal, job_id)
     if principal.role not in (Role.TEACHER, Role.ADMIN):
         raise DomainError('FORBIDDEN', 403)
-    from inkwise.reassessments import assert_assessment_binding
+    from inkwise.revision_binding import assert_assessment_binding
     assert_assessment_binding(db, job)
     if job.status != "teacher_review" or not job.rubric or not job.result or job.result.get("kind")=="feedback":
         raise DomainError("REPORT_NOT_READY")

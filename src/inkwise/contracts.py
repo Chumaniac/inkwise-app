@@ -95,6 +95,16 @@ class Evidence(Contract):
 Dimension = Literal["content", "coherence", "expression", "vocabulary", "grammar"]
 
 
+class Finding(Contract):
+    dimension: Dimension
+    evidence: Evidence
+    suggestion: str = Field(min_length=1,max_length=700)
+
+
+class ChunkFeedback(Contract):
+    findings: list[Finding] = Field(max_length=12)
+
+
 class LanguageSubScore(Contract):
     language: Literal['zh','en']
     band: Annotated[StrictInt,Field(ge=0,le=4)]

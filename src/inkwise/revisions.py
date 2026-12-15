@@ -12,6 +12,7 @@ from inkwise.core import DIMENSIONS
 from inkwise.database import TenantQuota, WritingRevision, now, utc_iso
 from inkwise.errors import DomainError
 from inkwise.rubrics import canonical, digest
+from inkwise.revision_binding import assert_source, source_binding
 from inkwise.service import event, get_job
 
 MAX_REVISIONS = 3
@@ -48,12 +49,6 @@ class RevisionConfirmation(Versioned):
         if value is not True:
             raise ValueError("Explicit confirmation required")
         return value
-
-
-def source_binding(job):
-    return {"jobVersion": job.version, "textVersion": job.text_version, "textHash": digest(job.text),
-            "reportHash": digest(canonical(job.result)), "reviewHash": digest(canonical(job.review)),
-            "rubricHash": digest(canonical(job.rubric))}
 
 
 def source_job(db, user, job_id, writing=False):
@@ -97,16 +92,6 @@ def feedback_items(job):
         items.append({"id": dimension, "reason": raw.get("reason", ""),
                       "suggestion": raw.get("suggestion", ""), "evidence": evidence})
     return items
-
-
-def assert_source(job, revision):
-    binding = source_binding(job)
-    # Publishing a candidate may advance the Job version without changing text,
-    # rubric, result or teacher review. These content pins must all still match.
-    if revision.classroom_id != job.classroom_id or any(
-        binding[key] != revision.source_binding.get(key) for key in binding if key != "jobVersion"
-    ):
-        raise DomainError("REVISION_SOURCE_CHANGED")
 
 
 def get_revision(db, user, job, revision_id):

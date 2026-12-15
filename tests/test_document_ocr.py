@@ -73,7 +73,7 @@ async def test_empty_primary_uses_local_handwriting_fallback_only_for_english(tm
     settings=Settings(ocr_backend='vision',vision_executable=binary,ocr_secondary_backend='trocr')
     async def empty(*args,**kwargs):return {'engine':'vision','revision':1,'lines':[]}
     async def fallback(*args,**kwargs):return {'engine':'trocr-handwritten','revision':'synthetic','lines':[{'text':'word','confidence':0,'box':[0,0,1,1],'alternatives':[]}]}
-    monkeypatch.setattr(inkwise.ocr,'run_ocr_process',empty);monkeypatch.setattr(inkwise.document_ocr,'trocr_page',fallback)
+    monkeypatch.setattr(inkwise.ocr,'run_ocr_process',empty);monkeypatch.setattr(inkwise.ocr,'trocr_page',fallback)
     result=await inkwise.ocr.recognize_image(tmp_path/'unused',settings,language_policy='en')
     assert result['text']=='word' and result['requiresReview'] and result['fallbackReason']=='PRIMARY_OCR_NO_TEXT'
     with pytest.raises(DomainError,match='OCR_NO_TEXT'):
@@ -117,16 +117,16 @@ def test_complex_geometry_requires_original_image_check():
 @pytest.mark.asyncio
 async def test_optional_secondary_timeout_is_safe_and_cancellation_propagates(tmp_path,monkeypatch,caplog):
     import asyncio
-    import inkwise.document_ocr
+    import inkwise.ocr,inkwise.document_ocr
     path=tmp_path/'synthetic.png';Image.new('RGB',(100,100),'white').save(path)
     settings=Settings(ocr_secondary_backend='trocr',ocr_model_path=tmp_path)
     primary={'text':'Synthetic primary','lines':[{'text':'Synthetic primary','confidence':.5,'box':[0,0,1,1]}],'uncertainLines':[0]}
     async def timeout(*args):raise TimeoutError('SYNTHETIC_PRIVATE_SECONDARY')
-    monkeypatch.setattr(inkwise.document_ocr,'run_trocr',timeout)
+    monkeypatch.setattr(inkwise.ocr,'run_trocr',timeout)
     result=await inkwise.document_ocr.compare_uncertain_lines(path,primary,settings,'en')
     assert result['text']==primary['text'] and result['secondaryFailureCategory']=='timeout'
     assert 'SYNTHETIC_PRIVATE_SECONDARY' not in caplog.text
     async def cancel(*args):raise asyncio.CancelledError()
-    monkeypatch.setattr(inkwise.document_ocr,'run_trocr',cancel)
+    monkeypatch.setattr(inkwise.ocr,'run_trocr',cancel)
     with pytest.raises(asyncio.CancelledError):
         await inkwise.document_ocr.compare_uncertain_lines(path,primary,settings,'en')
