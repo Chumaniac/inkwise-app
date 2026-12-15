@@ -1,6 +1,8 @@
 # 练习环境与可选服务
 
-以下命令均从仓库根目录执行，需要 Python 3.12 或更高版本，支持 macOS 和 Linux；不支持 Windows 原生环境。
+手动评阅可直接[使用网页](https://chumaniac.github.io/inkwise-app/)或[下载 Windows、Mac、Linux 版](../README.md#下载)。
+
+以下步骤用于在 macOS 或 Linux 上从源码启动评分服务。请准备 Python 3.12 或更高版本，在仓库根目录执行命令。
 
 ## 1. 安装固定依赖
 

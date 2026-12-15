@@ -42,7 +42,7 @@ uv run inkwise evaluate-suite --source <有来源的评测输入.json> --output 
 uv run inkwise --env-file <学校私有配置> calibration-publish --tenant <学校代号> --profile <审核后的校准文件.json> --reviewer <真实审核者ID>
 ```
 
-已实测的公开数据是Yang、Yap、Ali（2023）在Mendeley发布的82份成人EFL作文数字评分，CC BY 4.0：[数据与署名](https://data.mendeley.com/datasets/8fbzsg82p9/1)。只读取数字列，不导入作文、姓名或学校信息。40/20/22划分分别用于拟合、置信校准、测试。这是历史ChatGPT评分，不是本项目DeepSeek推理，更不是K12金标准。
+已实测的公开数据是Yang、Yap、Ali（2023）在Mendeley发布的82份成人EFL作文数字评分，CC BY 4.0：[数据与署名](https://data.mendeley.com/datasets/8fbzsg82p9/1)。只读取数字列，不导入作文、姓名或学校信息。40/20/22划分分别用于拟合、置信校准、测试。数据来自历史 ChatGPT 评分，仅用于成人英语作文的校准实验。评估 DeepSeek 或中小学作文需另做验证。
 
 该参考校准MAE下降，但QWK退化，发布门禁正确拒绝。不能据此开启学校校准。正式校准须绑定学校、量规hash、年级、语言、模型revision、pipeline及可选聚合版本，并由有效教研角色发布。失配、缺少模型版本或撤换聚合版本时 `confidence=null`，不会输出伪概率。校准分数仅为参考，不改教师最终成绩。
 
