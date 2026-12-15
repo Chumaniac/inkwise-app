@@ -235,3 +235,25 @@ main .paper #essay { font-size:16px; line-height:2; padding:16px; min-height:320
  #report .scorecircle { padding:8px; min-width:64px }
  #report .report-tabs { gap:0 }
 }
+
+.privacy-note { margin:-8px 0 24px; color:var(--text-secondary); font-size:13px }
+#work-view .toolbar {
+  padding:16px 24px; border:1px solid var(--border); background:var(--surface-card);
+  border-radius:12px; display:flex; flex-wrap:wrap; gap:16px;
+}
+#work-view .toolbar > div:not(.rubric-chip) { flex:1; min-width:0 }
+#work-view .toolbar select { width:100%; background-color:var(--surface-app) }
+#work-view .rubric-chip { margin:auto 0 auto 16px; text-align:left }
+#review-panel .panelhead { flex-wrap:wrap; gap:8px }
+#edit-review { margin-inline-start:auto; padding-inline:16px }
+#edit-review[hidden] { display:none }
+#report .dimension { font-size:14px; gap:16px }
+#report .dimension progress { height:8px; border-radius:4px }
+#report .scorehero { padding-block:0 16px }
+@media(max-width:650px){
+  #work-view .toolbar { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); padding:12px; gap:8px; margin-bottom:16px }
+  #work-view .rubric-chip { display:flex; gap:8px; align-items:center; margin:4px 0 0; justify-content:flex-start }
+  #work-view .rubric-chip small { flex-shrink:0 }
+  #review-panel .panelhead h2 { width:100% }
+  .privacy-note { margin:0 0 16px }
+}

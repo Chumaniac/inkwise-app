@@ -4,8 +4,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'chrome',headless:true});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
  await page.goto(process.env.INKWISE_DEMO_URL||'http://127.0.0.1:8767/');
+ await page.getByRole('button',{name:'打分写评语'}).click({timeout:2500});
+ assert(await page.locator('#score-0').evaluate(e=>e===document.activeElement));
  await page.locator('#sample').selectOption('en');
  await page.locator('#essay').fill('This is an original synthetic browser fixture. It must never receive an invented model grade.');
+ assert(await page.locator('#edit-review').isHidden());
+ assert.equal(await page.locator('#paper-kind').textContent(),'已编辑');
  await page.locator('#text-confirmed').check();await page.keyboard.press('Control+Enter');
  await page.waitForFunction(()=>document.querySelector('#report .scorecircle strong').textContent==='—');
  await page.locator('.teacher summary').click();
