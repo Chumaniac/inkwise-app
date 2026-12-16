@@ -322,11 +322,18 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 #paper-panel .tag { margin-left:auto }
 #paper-panel .paper-meta { padding:24px 32px 0 }
 #paper-panel #essay-title { font-size:24px }
-#paper-panel #essay { width:calc(100% - 64px); margin:0 32px; font-size:18px; line-height:2; background:repeating-linear-gradient(transparent 0 35px,var(--desk-rule-soft) 35px 36px) }
+#paper-panel #essay { width:calc(100% - 64px); margin:0 32px; font-size:18px; line-height:2; background:none }
 #report .scorehero { padding:20px; margin:0 0 16px; border-radius:12px; background:color-mix(in srgb,var(--brand) 7%,var(--surface-card)) }
-#report button.dimension { margin:0; min-height:48px; border-bottom-color:var(--border); border-radius:0 }
-#report button.dimension:hover { border-radius:8px }
-#report .dimension progress { height:6px }
+#report button.dimension { margin:0; min-height:48px; border-color:transparent; border-radius:10px }
+#report button.dimension:is(:hover,:focus-visible) { background:var(--surface-muted) }
+#report .dimension .bar { justify-self:center; width:100%; max-width:144px; height:10px; border-radius:6px }
+#report .dimension progress { height:100% }
+#work-view .workspace .panelhead { border:0; padding-bottom:8px }
+#work-view .workspace .panel { border:0; box-shadow:0 4px 20px color-mix(in srgb,var(--brand) 6%,transparent) }
+#paper-panel .paper-meta { padding-top:12px }
+#report .dimension b { color:var(--brand); font-size:15px; font-weight:600 }
+#report .dimension span { font-weight:500 }
+#paper-panel #essay:focus-visible { outline:2px solid var(--focus); outline-offset:6px }
 #saved { scroll-margin:16px }
 @media(max-width:960px) {
   .desk-nav { gap:8px }
@@ -364,13 +371,13 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 }
 
 /* The folio and the manuscript share the same ink and paper. */
-.folio { width:112px; flex:none; color:var(--brand) }
-#work-view .pagehead { align-items:center; gap:24px; margin:0 0 24px }
+.folio { flex:none; filter:drop-shadow(0 6px 6px color-mix(in srgb,var(--brand) 15%,transparent)) }
+#work-view .pagehead { align-items:center; gap:16px; margin:0 0 16px }
 #work-view h1, #paper-panel #essay-title, .scorehero h3 { font-family:"Songti SC","Noto Serif CJK SC",serif; font-weight:700; letter-spacing:.025em }
 #work-view .pagehead h1 { font-size:clamp(25px,3vw,36px); line-height:1.3 }
-#work-view .toolbar { padding:16px 0; border-block:1px solid var(--border); margin-bottom:24px }
-#paper-panel { border-radius:4px 16px 16px 4px; box-shadow:inset 5px 0 var(--brand),0 8px 22px color-mix(in srgb,var(--brand) 5%,transparent) }
-#paper-panel .panelhead { padding-left:32px; border-bottom:1px solid var(--border) }
+#work-view .toolbar { padding:0; margin-bottom:24px }
+#paper-panel { border-radius:16px; box-shadow:0 8px 22px color-mix(in srgb,var(--brand) 5%,transparent) }
+#paper-panel .panelhead { padding-left:32px; border:0 }
 #paper-panel #essay-title { color:var(--brand); font-size:26px; margin-bottom:8px }
 #report .scorehero { background:linear-gradient(115deg,var(--brand),color-mix(in srgb,var(--brand) 80%,black)); color:var(--surface-card); gap:24px }
 #report .scorehero :is(.scorecircle,h3,p,small,strong) { color:inherit }
@@ -384,4 +391,9 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
   #work-view .toolbar { margin-bottom:16px }
   #paper-panel .panelhead { padding-left:20px }
   #report .scorehero { gap:12px }
+}
+@media(min-width:360px) and (max-width:850px) {
+  #work-view .pagehead { grid-template-columns:60px minmax(0,1fr) auto; column-gap:8px }
+  #work-view .pagehead > div { grid-area:1/2/3/3 }
+  #work-view .folio { display:block; grid-area:1/1/3/2; width:68px; height:auto; margin-left:-6px }
 }
