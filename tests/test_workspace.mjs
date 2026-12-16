@@ -896,3 +896,9 @@ for(const code of ['STORAGE_CAPACITY_EXCEEDED','IMAGE_STORAGE_CAPACITY_EXCEEDED'
   assert.ok([...app.timers.values()].some(t=>t.delay===4000));
 }
 console.log('PASS: duplicate reads share one page and stale or timed-out polls cannot replace newer state');
+{
+  const app=workspace(async()=>response({}));
+  assert.match(app.run("errors.PROVIDER_RATE_LIMITED"),/稍后再试/);
+  assert.match(app.run("errors.PROVIDER_TIMEOUT_UNKNOWN"),/核对结果/);
+  assert.match(app.run("errors.MODEL_CAPACITY_BUSY"),/其他任务/);
+}

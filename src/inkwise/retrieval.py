@@ -3,6 +3,9 @@
 import asyncio
 import logging
 import math
+import time
+from collections import OrderedDict
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 
 import httpx
@@ -11,7 +14,8 @@ from inkwise.contracts import Rubric
 from inkwise.core import fuse_ranks
 from inkwise.errors import DomainError, failure_category, scope_denied
 from inkwise.provider_io import read_json_response, service_url
-from inkwise.rubrics import digest
+from inkwise.rubrics import canonical, digest
+from inkwise.singleflight import SingleFlight
 from inkwise.settings import Settings
 
 
@@ -111,16 +115,76 @@ class GraphRetriever:
 
 
 class VectorRetriever:
+    # Per assessment only. No student scores, teacher cases or decisions enter this index.
+    EMBEDDING_TTL = 120
+    REFERENCE_TTL = 30
+    MIN_COSINE = .995
+    MAX_ENTRIES = 8
+
     def __init__(self, settings: Settings, embeddings: Embeddings):
         self.settings, self.embeddings = settings, embeddings
+        self.encodings = OrderedDict()
+        self.references = OrderedDict()
+        self.clock = time.monotonic
 
-    async def query(self, scope: Scope, query: str) -> list[Hit]:
-        if not self.settings.chroma_host:
+    def clear(self):
+        self.encodings.clear()
+        self.references.clear()
+
+    def _remember(self, cache, key, value, ttl):
+        cache[key] = (self.clock() + ttl, value)
+        cache.move_to_end(key)
+        if len(cache) > self.MAX_ENTRIES:
+            cache.popitem(last=False)
+
+    async def query(self, scope: Scope, query: str, *, rules_hash=None) -> list[Hit]:
+        cfg = self.settings
+        if not cfg.chroma_host:
             raise DomainError("VECTOR_NOT_CONFIGURED")
-        vectors = await self.embeddings.embed([query[:2000]])
+        text = query[:2000]
+        if not (rules_hash and cfg.embedding_revision and scope.essay_hash):
+            return await self._search(scope, (await self.embeddings.embed([text]))[0])
+        space = (scope, rules_hash, cfg.embedding_base_url, cfg.embedding_model, cfg.embedding_revision,
+                 cfg.chroma_host, cfg.chroma_port, cfg.chroma_ssl)
+        key = (space, digest(text))
+        for cache in (self.encodings, self.references):
+            for old, (expiry, _) in list(cache.items()):
+                if expiry <= self.clock():
+                    del cache[old]
+        if key in self.encodings:
+            self.encodings.move_to_end(key)
+            vector = self.encodings[key][1]
+        else:
+            vector = (await self.embeddings.embed([text]))[0]
+            self._remember(self.encodings, key, vector, self.EMBEDDING_TTL)
+        length = math.hypot(*vector)
+        if not length or not math.isfinite(length):
+            return await self._search(scope, vector)
+        unit = tuple(x / length for x in vector)
+        best, nearest = -1., None
+        for old, (_, (candidate, _)) in self.references.items():
+            if old[0] == space:
+                similarity = math.fsum(a * b for a, b in zip(unit, candidate, strict=True))
+                if similarity >= self.MIN_COSINE and similarity > best:
+                    best, nearest = similarity, old
+        if nearest is not None:
+            self.references.move_to_end(nearest)
+            return deepcopy(self.references[nearest][1][1])
+        hits = await self._search(scope, vector)
+        # The caller must recheck the current pack checksum, enabled sources and
+        # literal card text after *every* lookup, including approximate matches.
+        if (hits and len(hits) <= 20 and all(in_scope(h, scope) and
+                h.metadata.get("sourceKind") == "curriculum-reference" and
+                h.metadata.get("referenceHash") for h in hits)
+                and sum(len(h.text.encode()) + len(canonical(h.metadata).encode()) + len(h.id.encode())
+                        for h in hits) <= 65536):
+            self._remember(self.references, key, (unit, deepcopy(hits)), self.REFERENCE_TTL)
+        return hits
+
+    async def _search(self, scope, vector):
         from inkwise.chroma_store import ChromaStore
         async with ChromaStore(self.settings.chroma_host, self.settings.chroma_port, self.settings.chroma_ssl) as store:
-            result = await store.query(vectors[0],
+            result = await store.query(vector,
                 where={"$and": [{"tenantId": scope.tenant}, {"release": scope.release},
                               {"languagePolicy": scope.language}, {"genre": scope.genre}, {"rubricId":scope.rubric_id},
                               {"gradeMin": {"$lte": scope.grade}}, {"gradeMax": {"$gte": scope.grade}},
@@ -137,6 +201,12 @@ class HybridRetriever:
         self.graph = graph or GraphRetriever(settings)
         self.vector = vector or VectorRetriever(settings, Embeddings(settings))
         self.case_validator = case_validator
+        self.reads = SingleFlight()
+        self.capacity = asyncio.Semaphore(2)
+
+    def clear(self):
+        if isinstance(self.vector, VectorRetriever):
+            self.vector.clear()
 
     async def retrieve(self, scope: Scope, rubric: Rubric, query: str) -> Bundle:
         if scope.rubric_id and scope.rubric_id!=rubric.id:raise DomainError('RULESET_SCOPE_MISMATCH')
@@ -144,18 +214,32 @@ class HybridRetriever:
         if rubric.release != scope.release or rubric.language_policy != scope.language or rubric.genre != scope.genre:
             raise DomainError("RULESET_SCOPE_MISMATCH")
         if not rubric.grade_min<=scope.grade<=rubric.grade_max:raise DomainError('RULESET_SCOPE_MISMATCH')
-        async def bounded(route, awaitable):
+        rules_hash = digest(canonical(rubric.model_dump(by_alias=True)))
+
+        async def vector_read():
+            if self.case_validator and isinstance(self.vector, VectorRetriever):
+                return await self.vector.query(scope, query, rules_hash=rules_hash)
+            return await self.vector.query(scope, query)
+
+        async def bounded(route, key, read):
+            async def run():
+                async with self.capacity:
+                    return await read()
+
             try:
                 async with asyncio.timeout(8):
-                    return route, await awaitable
+                    return route, await self.reads.run((route, scope, rules_hash, key), run)
             except asyncio.CancelledError:
                 raise
             except Exception as error:
                 if scope_denied(error): raise
                 logging.getLogger(__name__).warning('retrieval.%s degraded category=%s', route, failure_category(error))
                 return route, None
-        tasks = [asyncio.create_task(bounded("graph", self.graph.query(scope, [rule.id for rule in rubric.rules],rubric))),
-                 asyncio.create_task(bounded("vector", self.vector.query(scope, query)))]
+        tasks = [
+            asyncio.create_task(bounded("graph", None, lambda: self.graph.query(
+                scope, [rule.id for rule in rubric.rules], rubric))),
+            asyncio.create_task(bounded("vector", digest(query), vector_read)),
+        ]
         try:
             results = await asyncio.gather(*tasks)
         except BaseException:
@@ -175,6 +259,10 @@ class HybridRetriever:
                 if scope_denied(error): raise
                 logging.getLogger(__name__).warning('retrieval.case_authorization degraded category=%s', failure_category(error))
                 bundle.warnings.append("CASE_AUTHORIZATION_UNAVAILABLE")
+        if isinstance(self.vector, VectorRetriever) and any(
+                h.metadata.get("sourceKind") == "curriculum-reference" and h.id not in allowed_cases
+                for h in teacher_hits):
+            self.vector.references.clear()
         routes, documents, conflicts = [], {}, set()
         for route, hits in results:
             if hits is None:

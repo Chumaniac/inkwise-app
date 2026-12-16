@@ -13,7 +13,12 @@ from inkwise.providers import CallBudget, ModelGateway, reflect_scores, score_di
 from inkwise.retrieval import HybridRetriever, Scope
 
 
+MAX_REVIEWS = 2
+
+
 class State(TypedDict, total=False):
+    revision_summary: list[dict]
+    feedback: list[dict]
     text: str
     prompt: str
     examples: list[dict]
@@ -38,12 +43,21 @@ def observable_checks(text: str,scores: list[dict]) -> dict:
 
 
 def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope: Scope,
-                        rubric: Rubric, budget: CallBudget, notify, local_findings=None, feedback_pool=None):
+                        rubric: Rubric, budget: CallBudget, notify, local_findings=None, feedback_pool=None, load_feedback=None):
     """Four-role coordination starts after OCR's human confirmation boundary."""
     async def retrieve(state):
         await notify("retrieval.started")
-        bundle = await retriever.retrieve(scope, rubric, state["prompt"] + "\n" + state["text"][:1500])
-        return {"examples": bundle.examples, "provenance": bundle.provenance,
+        search = retriever.retrieve(scope, rubric, state["prompt"] + "\n" + state["text"][:1500])
+        if load_feedback is None:
+            bundle, feedback = await search, feedback_pool or []
+        else:
+            # Independent reads finish before any scoring requests are sent.
+            bundle, feedback = await asyncio.gather(search, asyncio.to_thread(load_feedback),
+                                                    return_exceptions=True)
+            for value in (bundle, feedback):
+                if isinstance(value, BaseException):
+                    raise value
+        return {"feedback": feedback, "examples": bundle.examples, "provenance": bundle.provenance,
                 "warnings": bundle.warnings, "round": 0, "reflections": []}
 
     async def score(state):
@@ -61,11 +75,12 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
         await notify("reflection.started")
         try:
             reflection = await reflect_scores(gateway, text=state["text"], prompt=state["prompt"], rubric=rubric,
-                            scores=[DimensionScore.model_validate({k:s[k] for k in ("dimension","band","reason","suggestion","evidence")}) for s in state["scores"]], budget=budget,feedback_pool=feedback_pool)
+                            scores=[DimensionScore.model_validate({k:s[k] for k in ("dimension","band","reason","suggestion","evidence")}) for s in state["scores"]], budget=budget,
+                            feedback_pool=state["feedback"], revision_summary=state.get("revision_summary"))
         except DomainError as exc:
             # Five evidence-validated draft scores can still be reviewed by the
             # teacher. A failed reflection is not presented as model agreement.
-            return {"challenges":[],"round":2,
+            return {"challenges":[],"round":MAX_REVIEWS,
                     "warnings":[*state["warnings"],"REFLECTION_UNAVAILABLE_TEACHER_REVIEW"],
                     "reflections":state["reflections"]+[{"status":"unavailable","errorCode":exc.code}]}
         return {"challenges": [c.model_dump(by_alias=True) for c in reflection.challenges],
@@ -81,10 +96,15 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
                 replacement = await score_dimension(gateway, text=state["text"], prompt=state["prompt"], rubric=rubric,
                                dimension=challenge["dimension"], examples=state["examples"], budget=budget, challenge=challenge,local_findings=local_findings)
             except DomainError:
-                return {"scores":[scores[d] for d in DIMENSIONS],"round":2,
+                return {"scores":[scores[d] for d in DIMENSIONS],"round":MAX_REVIEWS,
                         "warnings":[*state["warnings"],"REVISION_UNAVAILABLE_TEACHER_REVIEW"]}
             scores[replacement.dimension] = replacement.model_dump(by_alias=True)
-        return {"scores": [scores[d] for d in DIMENSIONS]}
+        # Carry only the previous/current bands of changed dimensions. The teacher
+        # keeps the original evidence and audit trail; the next review sees current scores.
+        summary = [{"dimension": row["dimension"], "fromBand": row["band"],
+                    "toBand": scores[row["dimension"]]["band"]} for row in state["scores"]
+                   if scores[row["dimension"]] != row]
+        return {"scores": [scores[d] for d in DIMENSIONS], "revision_summary": summary}
 
     async def arbitrate(state):
         await notify("arbitration.completed")
@@ -107,7 +127,7 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
         total = round(sum(rubric.weights[s["dimension"]] * s["band"] / 4 for s in state["scores"]), 2)
         return {"report": {"scores": state["scores"], "initialScores": state["initial"], "total": total,
                 "reflections": state["reflections"], "warnings": sorted(set(warnings)),
-                "duplicateFeedbackGroups":duplicates,"teacherFeedbackPool":feedback_pool or [],
+                "duplicateFeedbackGroups":duplicates,"teacherFeedbackPool":state["feedback"],
                 "evidenceProvenance": state["provenance"], "rubricId": rubric.id, "release": rubric.release,
                 "model": gateway.settings.model_name, "textHash": scope.essay_hash,
                 "requiresTeacherReview": True, "confidence": None, "modelCallsThisRun": budget.used,
@@ -120,7 +140,8 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
     graph.add_edge(START, "retrieve")
     graph.add_edge("retrieve", "score")
     graph.add_edge("score", "reflect")
-    graph.add_conditional_edges("reflect", lambda s: "revise" if s["challenges"] and s["round"] < 2 else "arbitrate")
-    graph.add_conditional_edges("revise",lambda s:"arbitrate" if s["round"]>=2 else "reflect")
+    graph.add_conditional_edges("reflect", lambda s: "revise" if s["challenges"] and s["round"] < MAX_REVIEWS else "arbitrate")
+    graph.add_conditional_edges("revise", lambda s: "reflect" if s.get("revision_summary")
+                                and s["round"] < MAX_REVIEWS else "arbitrate")
     graph.add_edge("arbitrate", END)
     return graph.compile()

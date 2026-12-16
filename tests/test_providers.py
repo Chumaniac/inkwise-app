@@ -177,3 +177,26 @@ async def test_wrong_dimension_in_repair_gets_one_schema_narrowed_request(rubric
         score=await score_dimension(gateway,text='A synthetic essay',prompt='Story',rubric=rubric,dimension='content',examples=[],budget=CallBudget(3))
     assert len(calls)==3 and score.dimension=='content'
     assert calls[-1]['response_format']['json_schema']['schema']['properties']['dimension']['const']=='content'
+
+
+def test_stable_rule_prefix_precedes_changing_essay():
+    gateway = ModelGateway(Settings(model_name="synthetic"), client=object())
+    def messages(data):
+        return gateway.request_payload(DimensionScore, "task", data)["messages"]
+    first = messages({"essay": "one", "rules": [{"b": 1, "a": 2}], "genre": "story"})
+    second = messages({"genre": "story", "essay": "two", "rules": [{"a": 2, "b": 1}]})
+    assert first[0] == second[0]
+    assert first[1]["content"].split('"one"')[0] == second[1]["content"].split('"two"')[0]
+
+
+@pytest.mark.asyncio
+async def test_overall_response_deadline_for_slow_stream(tmp_path):
+    import asyncio
+    async def slow(request):
+        await asyncio.sleep(.08)
+        return httpx.Response(200, json=result())
+    settings = Settings(model_name="demo", data_dir=tmp_path, model_base_url="http://provider.invalid/v1",
+                        model_timeout_seconds=.02)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(slow)) as client:
+        with pytest.raises(DomainError, match="PROVIDER_TIMEOUT_UNKNOWN"):
+            await ModelGateway(settings, client).complete(DimensionScore, "task", {}, CallBudget(1))

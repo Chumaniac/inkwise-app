@@ -99,3 +99,18 @@ async def test_usage_redacted_success_reused_and_chunk_cache_separated(setup):
     with sessions() as db:
         usage=db.scalars(select(JobEvent).where(JobEvent.event=='model.usage')).all()
         assert len(usage)==2 and all(row.detail=={'prompt_tokens':10,'completion_tokens':20} for row in usage)
+
+
+@pytest.mark.asyncio
+async def test_only_plausible_prefix_hit_counts_are_recorded(setup):
+    settings, sessions, _, _ = setup
+    job = claim_job(sessions, settings)
+    gateway = ReceiptGateway(settings, sessions, job, client=object())
+    for value in [7, -1, 11, True, "private"]:
+        await gateway.record_usage({"usage": {"prompt_tokens": 10, "prompt_tokens_details": {
+            "cached_tokens": value, "private": "do-not-store"}}})
+    await gateway.record_usage({"usage": {"prompt_tokens": 10, "prompt_cache_hit_tokens": 5}})
+    with sessions() as db:
+        usage = db.scalars(select(JobEvent).where(JobEvent.event == "model.usage")).all()
+        assert sorted(row.detail.get("cached_prompt_tokens", 0) for row in usage) == [0, 0, 0, 0, 5, 7]
+        assert all(set(row.detail) <= {"prompt_tokens", "cached_prompt_tokens"} for row in usage)

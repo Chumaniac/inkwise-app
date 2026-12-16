@@ -287,3 +287,136 @@ async def test_worker_internal_failure_records_only_fixed_category(setup, monkey
         event=db.scalars(select(JobEvent).where(JobEvent.job_id==identifier,JobEvent.event=='failed')).one()
         assert event.detail=={'failureCategory':'internal'}
     assert 'SYNTHETIC_PRIVATE_WORKER_EXCEPTION' not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_identical_inflight_requests_share_result_but_not_mutations(setup):
+    import asyncio
+    from inkwise.providers import CallBudget, Reflection
+    settings, sessions, _, _ = setup
+    job = claim_job(sessions, settings)
+    budget = CallBudget(3)
+
+    async def slow(request):
+        await asyncio.sleep(.04)
+        return completion(request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(slow)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        async def read(version=1):
+            return await gateway.complete(Reflection, "audit", {"initialScores": [], "version": version}, budget)
+        first, second = await asyncio.gather(read(), read())
+        first.summary = "modified by one caller"
+        assert second.summary != first.summary and budget.used == 1
+        assert await read() == second and budget.used == 1
+        await read(2)
+        assert budget.used == 2
+        await gateway.close()
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_retries_once_with_receipt_and_budget(setup):
+    from inkwise.providers import CallBudget, Reflection
+    settings, sessions, _, _ = setup
+    job = claim_job(sessions, settings)
+    budget = CallBudget(2)
+    def limited(request):
+        return httpx.Response(429) if budget.used == 1 else completion(request)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(limited)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        result = await gateway.complete(Reflection, "audit", {"initialScores": []}, budget)
+        assert not result.challenges and budget.used == 2
+        with sessions() as db:
+            row = db.scalar(select(CallReceipt))
+            assert (row.attempt, row.status) == (2, "succeeded")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changed", [True, False])
+async def test_bounded_debate_carries_only_score_changes(setup, changed):
+    settings, sessions, client, identifier = setup
+    job = claim_job(sessions, settings)
+    rounds = []
+
+    def challenge(request):
+        data = json.loads(json.loads(request.content)["messages"][1]["content"])
+        if "initialScores" in data:
+            rounds.append(data)
+            content = next(s for s in data["initialScores"] if s["dimension"] == "content")
+            answer = {"challenges": [{"dimension": "content", "reason": "Check evidence",
+                                      "evidence": content["evidence"][0]}], "summary": "Private draft discussion"}
+            return httpx.Response(200, json={"choices": [{"finish_reason": "stop",
+                                  "message": {"content": json.dumps(answer)}}]})
+        response = completion(request)
+        if data.get("challengeToCheck") and changed:
+            body = response.json()
+            message = body["choices"][0]["message"]
+            message["content"] = json.dumps({**json.loads(message["content"]), "band": 2})
+            return httpx.Response(200, json=body)
+        return response
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(challenge)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        await process_job(job, settings, sessions, gateway, HybridRetriever(settings, EmptyRoute(), EmptyRoute()))
+    result = client.get(f"/api/v1/jobs/{identifier}").json()["result"]
+    assert result["modelCallsThisRun"] == (8 if changed else 7)
+    assert len(result["reflections"]) == len(rounds) == (2 if changed else 1)
+    assert "TEACHER_ARBITRATION_REQUIRED" in result["warnings"]
+    if changed:
+        assert rounds[1]["revisionSummary"] == [{"dimension": "content", "fromBand": 3, "toBand": 2}]
+        assert "Private draft discussion" not in json.dumps(rounds[1])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limit", [1, 3])
+async def test_rate_limit_is_bounded_even_when_service_stays_busy(setup, limit):
+    from inkwise.errors import DomainError
+    from inkwise.providers import CallBudget, Reflection
+    settings, sessions, _, _ = setup
+    job = claim_job(sessions, settings)
+    budget = CallBudget(limit)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(429))) as client:
+        gateway = ReceiptGateway(settings, sessions, job, client)
+        with pytest.raises(DomainError, match="PROVIDER_RATE_LIMITED"):
+            await gateway.complete(Reflection, "audit", {"initialScores": []}, budget)
+        assert budget.used == min(limit, 2)
+        assert not gateway.requests.pending
+        await gateway.close()
+        assert gateway.prefix.cache_info().currsize == 0 and not gateway.language_context
+
+
+@pytest.mark.asyncio
+async def test_failed_review_returns_only_verified_drafts(setup):
+    settings, sessions, client, identifier = setup
+    job = claim_job(sessions, settings)
+    def responder(request):
+        if "initialScores" in json.loads(json.loads(request.content)["messages"][1]["content"]):
+            raise httpx.ReadTimeout("synthetic")
+        return completion(request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(responder)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        await process_job(job, settings, sessions, gateway, HybridRetriever(settings, EmptyRoute(), EmptyRoute()))
+    result = client.get(f"/api/v1/jobs/{identifier}").json()["result"]
+    assert result["modelCallsThisRun"] == 6 and len(result["scores"]) == 5
+    assert result["requiresTeacherReview"] and "REFLECTION_UNAVAILABLE_TEACHER_REVIEW" in result["warnings"]
+    assert result["reflections"] == [{"status": "unavailable", "errorCode": "PROVIDER_TIMEOUT_UNKNOWN"}]
+
+
+@pytest.mark.asyncio
+async def test_new_revision_summary_cannot_resend_unknown_legacy_review(setup):
+    from inkwise.errors import DomainError
+    from inkwise.providers import CallBudget, Reflection
+    settings, sessions, _, _ = setup
+    job = claim_job(sessions, settings)
+    budget = CallBudget(3)
+    def pending(request):
+        raise httpx.ReadTimeout("synthetic")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(pending)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        with pytest.raises(DomainError, match="PROVIDER_TIMEOUT_UNKNOWN"):
+            await gateway.complete(Reflection, "review", {"initialScores": []}, budget)
+        with pytest.raises(DomainError, match="PROVIDER_RESULT_UNKNOWN_REQUIRES_REVIEW"):
+            await gateway.complete(Reflection, "review", {"initialScores": [], "revisionSummary": [
+                {"dimension": "content", "fromBand": 3, "toBand": 2}]}, budget)
+        assert budget.used == 1

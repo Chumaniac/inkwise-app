@@ -6,6 +6,7 @@ from sqlalchemy import func, select, update
 from inkwise.database import CallReceipt, Job, JobEvent, now
 from inkwise.errors import DomainError
 from inkwise.providers import ModelGateway
+from inkwise.singleflight import SingleFlight
 from inkwise.provider_io import service_url
 from inkwise.rubrics import canonical, digest
 
@@ -30,8 +31,9 @@ class ReceiptGateway(ModelGateway):
         self.sessions, self.job = sessions, job
         self.route_plan = None
         self.cache_scope = "main"
+        self.requests = SingleFlight()
 
-    def reserve(self, key: str, stage: str) -> tuple[str, dict | None, int]:
+    def reserve(self, key: str, stage: str, legacy_key=None) -> tuple[str, dict | None, int]:
         with self.sessions.begin() as db:
             lock_job_lease(db, self.job)
             current = db.get(Job, self.job.id)
@@ -39,6 +41,11 @@ class ReceiptGateway(ModelGateway):
                 raise DomainError("JOB_CANCELLED")
             found = db.scalar(select(CallReceipt).where(CallReceipt.job_id == current.id,
                                   CallReceipt.input_hash == key, CallReceipt.stage == stage))
+            if not found and legacy_key:
+                # A recovery started on the previous release may already have
+                # sent this review before revision summaries were introduced.
+                found = db.scalar(select(CallReceipt).where(CallReceipt.job_id == current.id,
+                                  CallReceipt.input_hash == legacy_key, CallReceipt.stage == stage))
             if found:
                 if found.status == "succeeded":
                     return found.id, found.result, found.attempt
@@ -58,20 +65,30 @@ class ReceiptGateway(ModelGateway):
                                input_hash=key, stage=stage, status="started"))
             return identifier, None, 1
 
-    async def before_request(self):
+    async def check_lease(self):
         def verify():
             with self.sessions.begin() as db:
                 lock_job_lease(db,self.job)
         await asyncio.to_thread(verify)
+
+    async def before_request(self):
+        await self.check_lease()
         if self.route_plan:
             from inkwise.routing import verify_pin
-            await verify_pin(self.settings,self.route_plan)
+            await self.requests.run(("verify_pin", self.route_plan["route"]["revision"]),
+                                    lambda: verify_pin(self.settings, self.route_plan))
 
     async def record_usage(self,response):
         usage=response.get('usage',{})
         if not isinstance(usage,dict):return
         detail={key:usage[key] for key in ('prompt_tokens','completion_tokens','total_tokens')
             if type(usage.get(key)) is int and 0<=usage[key]<=10_000_000}
+        token_details = usage.get("prompt_tokens_details")
+        cached = (token_details.get("cached_tokens") if isinstance(token_details, dict) else None)
+        if cached is None:
+            cached = usage.get("prompt_cache_hit_tokens")
+        if type(cached) is int and 0 <= cached <= detail.get("prompt_tokens", -1):
+            detail["cached_prompt_tokens"] = cached
         if not detail:return
         def save():
             with self.sessions.begin() as db:
@@ -87,24 +104,54 @@ class ReceiptGateway(ModelGateway):
     async def complete(self, schema, task, data, budget):
         if not self.settings.model_name:
             raise DomainError("MODEL_NOT_CONFIGURED", 503)
-        service_url(self.settings.model_base_url, "chat/completions")
-        key = digest(canonical({"schema": schema.model_json_schema(), "task": task, "data": data,
-                                "model": self.settings.model_name, "baseUrl": self.settings.model_base_url,
-                                "revision":self.settings.model_revision,"cacheScope":self.cache_scope}))
+        url = service_url(self.settings.model_base_url, "chat/completions")
+        # Keep the durable identity compatible with existing unknown/recovered calls.
+        definition, _ = self.prefix(schema, task)
+        identity = {"schema": definition, "task": task, "data": data,
+                    "model": self.settings.model_name, "baseUrl": self.settings.model_base_url,
+                    "revision": self.settings.model_revision, "cacheScope": self.cache_scope}
+        key = digest(canonical(identity))
+        legacy_key = None
+        if schema.__name__ == "Reflection" and "revisionSummary" in data:
+            previous = {k: v for k, v in data.items() if k != "revisionSummary"}
+            legacy_key = digest(canonical({**identity, "data": previous}))
         stage = schema.__name__ + ":" + str(data.get("dimension", "all"))
-        self.request_payload(schema,task,data)
-        # The job is handled by one leased worker; serialize reservation before await.
-        identifier, cached, attempt = await asyncio.to_thread(self.reserve, key, stage)
-        if cached is not None:
-            return schema.model_validate(cached)
-        try:
-            result = await super().complete(schema, task, data, budget)
-        except BaseException as exc:
-            known_failed=isinstance(exc,DomainError) and exc.code in {
-                "MODEL_INVALID_SCHEMA","MODEL_OUTPUT_INCOMPLETE","PROVIDER_RATE_LIMITED","BUDGET_EXCEEDED","JOB_CANCELLED",
-                "MODEL_CONTEXT_BUDGET_EXCEEDED","MODEL_REVISION_CHANGED","MODEL_CAPACITY_BUSY"}
-            diagnostics={"errorCode":exc.code,"details":exc.details} if isinstance(exc,DomainError) else None
-            await asyncio.shield(asyncio.to_thread(self.finish, identifier, attempt, "failed" if known_failed else "unknown",diagnostics))
-            raise
-        await asyncio.to_thread(self.finish, identifier, attempt, "succeeded", result.model_dump(mode="json", by_alias=True))
-        return result
+        flight = (stage, key)
+        waiting = flight in self.requests.pending
+
+        async def request():
+            payload = self.request_payload(schema, task, data)
+            return await self._recorded_request(key, legacy_key, stage, schema, url, payload, budget)
+
+        result = await self.requests.run(flight, request)
+        if waiting:
+            await self.check_lease()
+        # Score validation repairs offsets in place. Each consumer needs its own copy.
+        return schema.model_validate(result)
+
+    async def _recorded_request(self, key, legacy_key, stage, schema, url, payload, budget):
+        while True:
+            identifier, cached, attempt = await asyncio.to_thread(self.reserve, key, stage, legacy_key)
+            if cached is not None:
+                return cached
+            try:
+                result = await self.send_prepared(schema, url, payload, budget)
+            except BaseException as exc:
+                known_failed = isinstance(exc, DomainError) and exc.code in {
+                    "MODEL_INVALID_SCHEMA", "MODEL_OUTPUT_INCOMPLETE", "PROVIDER_RATE_LIMITED",
+                    "BUDGET_EXCEEDED", "JOB_CANCELLED", "MODEL_CONTEXT_BUDGET_EXCEEDED",
+                    "MODEL_REVISION_CHANGED", "MODEL_CAPACITY_BUSY"}
+                diagnostics = ({"errorCode": exc.code, "details": exc.details}
+                               if isinstance(exc, DomainError) else None)
+                await asyncio.shield(asyncio.to_thread(self.finish, identifier, attempt,
+                                     "failed" if known_failed else "unknown", diagnostics))
+                # Only an explicit refusal is safe to retry. Reserve again after
+                # backoff so a cancellation, lease change or exhausted budget wins.
+                if (isinstance(exc, DomainError) and exc.code == "PROVIDER_RATE_LIMITED"
+                        and attempt == 1 and budget.used < budget.maximum):
+                    await asyncio.sleep(.25)
+                    continue
+                raise
+            data = result.model_dump(mode="json", by_alias=True)
+            await asyncio.to_thread(self.finish, identifier, attempt, "succeeded", data)
+            return data

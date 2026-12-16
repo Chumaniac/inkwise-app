@@ -98,6 +98,7 @@ def load_allowed_cases(sessions,scope,rubric,hits,reference_pack=None):
 
 async def process_job(job, settings, sessions, gateway=None, retriever=None):
     owned_gateway = gateway is None
+    owned_retriever = retriever is None
     try:
         async with asyncio.timeout(settings.job_timeout_seconds) as job_timeout:
             def ensure_lease():
@@ -150,12 +151,16 @@ async def process_job(job, settings, sessions, gateway=None, retriever=None):
                     result={'report':await proofread_job(gateway,job,rubric,CallBudget(settings.model_calls_per_job),
                         chunk_findings if settings.kafka_enabled and len(job.text)>2000 else None)}
                 else:
-                    feedback_pool=await asyncio.to_thread(teacher_feedback_pool,sessions,job)
-                    with sessions() as db:
-                        trial=db.scalar(select(JobEvent.id).where(JobEvent.job_id==job.id,JobEvent.event=='experiment.assigned').limit(1))
-                    if trial:feedback_pool=[]
-                    graph=build_grading_graph(gateway,retriever or HybridRetriever(settings,case_validator=validate_cases),scope,rubric,
-                        CallBudget(settings.model_calls_per_job),notify,chunk_findings,feedback_pool)
+                    def load_feedback():
+                        with sessions() as db:
+                            trial = db.scalar(select(JobEvent.id).where(JobEvent.job_id == job.id,
+                                              JobEvent.event == 'experiment.assigned').limit(1))
+                        return [] if trial else teacher_feedback_pool(sessions, job)
+
+                    if retriever is None:
+                        retriever = HybridRetriever(settings, case_validator=validate_cases)
+                    graph = build_grading_graph(gateway, retriever, scope, rubric,
+                        CallBudget(settings.model_calls_per_job), notify, chunk_findings, load_feedback=load_feedback)
                     result=await graph.ainvoke({'text':job.text,'prompt':job.payload['prompt']},{'recursion_limit':15})
             result['report']['orchestration']={'intent':intent,'steps':plan_for(intent)}
             result['report']['modelRevision']=gateway.settings.model_revision or None
@@ -197,6 +202,8 @@ async def process_job(job, settings, sessions, gateway=None, retriever=None):
         logging.getLogger(__name__).warning('worker.processing_failed category=%s', category)
         await asyncio.to_thread(finalize, sessions, job, status="failed", error_code="PROCESSING_FAILED", diagnostic_category=category)
     finally:
+        if owned_retriever and retriever is not None:
+            retriever.clear()
         if owned_gateway and gateway:
             await gateway.close()
 
