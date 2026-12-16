@@ -186,6 +186,10 @@ async def process_job(job, settings, sessions, gateway=None, retriever=None):
                 result['report']['modelRoute']['estimatedMaximumCostMicrousd']=route_plan['estimatedMaximumCostMicrousd']
             result["report"]["localFindings"]=chunk_findings
             result["report"]["languageRouting"]=routing
+            if isinstance(gateway, ReceiptGateway):
+                result["report"]["assessmentActivity"] = {
+                    "reused": gateway.reused, "joined": gateway.joined,
+                    "backoffs": gateway.retries, "reviews": len(result["report"].get("reflections", []))}
             def call_count():
                 with sessions() as db:
                     return db.scalar(select(func.coalesce(func.sum(CallReceipt.attempt),0)).where(CallReceipt.job_id==job.id))

@@ -546,7 +546,16 @@ function renderReport(){
     root.append(node('p','保存的报告结构暂不可显示，请使用报告就绪检查核对；原记录保留。','notice'));$('review-form').hidden=true;$('feedback-form').hidden=true;$('candidate-form').hidden=true;return;
   }
   if(job.experimentParticipation==='withdrawn')root.append(node('p','已退出后续对照统计，既有评分保留。','hint'));
-  const evaluation=node('details',undefined,'evaluation-details');evaluation.append(node('summary','模型与对照信息'));
+  const evaluation=node('details',undefined,'evaluation-details');evaluation.append(node('summary','查看评分过程'));
+  const activity=job.result.assessmentActivity;
+  if(activity && Number.isInteger(job.result.modelCallsThisRun)){
+    const steps=[`本次请求 ${job.result.modelCallsThisRun} 次`];
+    if(activity.reviews)steps.push(`复核 ${activity.reviews} 轮`);
+    if(activity.reused)steps.push(`沿用 ${activity.reused} 项已完成结果`);
+    if(activity.joined)steps.push(`合并 ${activity.joined} 次重复请求`);
+    if(activity.backoffs)steps.push(`服务繁忙，等待 ${activity.backoffs} 次`);
+    evaluation.append(node('p',steps.join(' · '),'hint'));
+  }
   if(job.result.modelRoute){const route=job.result.modelRoute;evaluation.append(node('p',`本次模型：${route.model} · ${route.location==='local'?'本机':'经授权的云端'} · 费用上限估计 $${(route.estimatedMaximumCostMicrousd/1000000).toFixed(4)}`,'hint'));}
   if(feedbackOnly){
     if(evaluation.children.length>1)root.append(evaluation);

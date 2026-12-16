@@ -8,12 +8,18 @@ from langgraph.graph import END, START, StateGraph
 
 from inkwise.contracts import DimensionScore, Rubric
 from inkwise.core import DIMENSIONS
-from inkwise.errors import DomainError
+from inkwise.errors import DomainError, scope_denied
 from inkwise.providers import CallBudget, ModelGateway, reflect_scores, score_dimension
 from inkwise.retrieval import HybridRetriever, Scope
 
 
 MAX_REVIEWS = 2
+
+
+def requires_stop(error):
+    return (not isinstance(error, DomainError) or scope_denied(error)
+            or error.code in {"JOB_CANCELLED", "MODEL_REVISION_CHANGED"}
+            or error.code.startswith("REASSESSMENT_"))
 
 
 class State(TypedDict, total=False):
@@ -60,15 +66,42 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
         return {"feedback": feedback, "examples": bundle.examples, "provenance": bundle.provenance,
                 "warnings": bundle.warnings, "round": 0, "reflections": []}
 
+    async def assess(state, requests):
+        # Only reserve work when a lane is free. Drain already-sent calls on
+        # failure so their receipts stay recoverable without paying twice.
+        pending = iter(requests.items())
+        completed = {}
+        failures = []
+
+        async def lane():
+            while not failures:
+                item = next(pending, None)
+                if item is None:
+                    return
+                dimension, challenge = item
+                try:
+                    result = await score_dimension(
+                        gateway, text=state["text"], prompt=state["prompt"], rubric=rubric,
+                        dimension=dimension, examples=state["examples"], budget=budget,
+                        local_findings=local_findings, challenge=challenge)
+                    completed[dimension] = result.model_dump(mode="json", by_alias=True)
+                except Exception as exc:
+                    failures.append(exc)
+
+        cfg = gateway.settings
+        width = min(len(requests), cfg.model_concurrency, cfg.model_global_concurrency)
+        await asyncio.gather(*(lane() for _ in range(width)))
+        for error in failures:
+            if requires_stop(error):
+                raise error
+        return completed, failures
+
     async def score(state):
         await notify("scoring.started")
-        results = await asyncio.gather(*[score_dimension(gateway, text=state["text"], prompt=state["prompt"],
-                rubric=rubric, dimension=dimension, examples=state["examples"], budget=budget,local_findings=local_findings)
-                for dimension in DIMENSIONS], return_exceptions=True)
-        for result in results:
-            if isinstance(result, BaseException):
-                raise result
-        payload = [result.model_dump(mode="json", by_alias=True) for result in results]
+        completed, failures = await assess(state, dict.fromkeys(DIMENSIONS))
+        if failures:
+            raise failures[0]
+        payload = [completed[dimension] for dimension in DIMENSIONS]
         return {"scores": payload, "initial": payload}
 
     async def reflect(state):
@@ -78,6 +111,8 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
                             scores=[DimensionScore.model_validate({k:s[k] for k in ("dimension","band","reason","suggestion","evidence")}) for s in state["scores"]], budget=budget,
                             feedback_pool=state["feedback"], revision_summary=state.get("revision_summary"))
         except DomainError as exc:
+            if requires_stop(exc):
+                raise
             # Five evidence-validated draft scores can still be reviewed by the
             # teacher. A failed reflection is not presented as model agreement.
             return {"challenges":[],"round":MAX_REVIEWS,
@@ -90,15 +125,11 @@ def build_grading_graph(gateway: ModelGateway, retriever: HybridRetriever, scope
     async def revise(state):
         await notify("revision.started")
         scores = {s["dimension"]: s for s in state["scores"]}
-        # Only challenged dimensions are repeated; successful independent scores are reused.
-        for challenge in state["challenges"]:
-            try:
-                replacement = await score_dimension(gateway, text=state["text"], prompt=state["prompt"], rubric=rubric,
-                               dimension=challenge["dimension"], examples=state["examples"], budget=budget, challenge=challenge,local_findings=local_findings)
-            except DomainError:
-                return {"scores":[scores[d] for d in DIMENSIONS],"round":MAX_REVIEWS,
-                        "warnings":[*state["warnings"],"REVISION_UNAVAILABLE_TEACHER_REVIEW"]}
-            scores[replacement.dimension] = replacement.model_dump(by_alias=True)
+        updates, failures = await assess(state, {c["dimension"]: c for c in state["challenges"]})
+        scores.update(updates)
+        if failures:
+            return {"scores": [scores[d] for d in DIMENSIONS], "round": MAX_REVIEWS,
+                    "warnings": [*state["warnings"], "REVISION_UNAVAILABLE_TEACHER_REVIEW"]}
         # Carry only the previous/current bands of changed dimensions. The teacher
         # keeps the original evidence and audit trail; the next review sees current scores.
         summary = [{"dimension": row["dimension"], "fromBand": row["band"],

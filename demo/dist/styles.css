@@ -283,3 +283,15 @@ main .paper #essay:focus { border-color:transparent; outline-offset:6px }
   #work-view .rubric-chip small { flex-shrink:0 }
   #review-panel .panelhead h2 { width:100% }
 }
+
+#report button.dimension {
+  width:100%; min-height:44px; margin-block:4px; padding:8px;
+  font-family:inherit; color:inherit; text-align:left; cursor:pointer;
+  border:1px solid transparent; background:transparent; border-radius:8px;
+  transition:background-color .15s,border-color .15s;
+}
+#report button.dimension:is(:hover,:focus-visible) {
+  background:var(--surface-muted); border-color:var(--border);
+}
+#report button.dimension:focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+#report button.dimension b { text-align:right }

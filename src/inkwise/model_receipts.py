@@ -32,6 +32,9 @@ class ReceiptGateway(ModelGateway):
         self.route_plan = None
         self.cache_scope = "main"
         self.requests = SingleFlight()
+        self.reused = 0
+        self.joined = 0
+        self.retries = 0
 
     def reserve(self, key: str, stage: str, legacy_key=None) -> tuple[str, dict | None, int]:
         with self.sessions.begin() as db:
@@ -126,6 +129,7 @@ class ReceiptGateway(ModelGateway):
         result = await self.requests.run(flight, request)
         if waiting:
             await self.check_lease()
+            self.joined += 1
         # Score validation repairs offsets in place. Each consumer needs its own copy.
         return schema.model_validate(result)
 
@@ -133,6 +137,7 @@ class ReceiptGateway(ModelGateway):
         while True:
             identifier, cached, attempt = await asyncio.to_thread(self.reserve, key, stage, legacy_key)
             if cached is not None:
+                self.reused += 1
                 return cached
             try:
                 result = await self.send_prepared(schema, url, payload, budget)
@@ -149,6 +154,7 @@ class ReceiptGateway(ModelGateway):
                 # backoff so a cancellation, lease change or exhausted budget wins.
                 if (isinstance(exc, DomainError) and exc.code == "PROVIDER_RATE_LIMITED"
                         and attempt == 1 and budget.used < budget.maximum):
+                    self.retries += 1
                     await asyncio.sleep(.25)
                     continue
                 raise

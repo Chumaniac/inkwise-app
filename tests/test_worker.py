@@ -420,3 +420,69 @@ async def test_new_revision_summary_cannot_resend_unknown_legacy_review(setup):
             await gateway.complete(Reflection, "review", {"initialScores": [], "revisionSummary": [
                 {"dimension": "content", "fromBand": 3, "toBand": 2}]}, budget)
         assert budget.used == 1
+
+
+@pytest.mark.asyncio
+async def test_bad_response_stops_unsent_dimensions(setup):
+    import asyncio
+    settings, sessions, client, identifier = setup
+    job = claim_job(sessions, settings)
+    settings.model_concurrency = 2
+    sent = []
+
+    async def responder(request):
+        sent.append(request)
+        if len(sent) == 1:
+            return httpx.Response(200, json={"choices": []})
+        await asyncio.sleep(.04)
+        return completion(request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(responder)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        await process_job(job, settings, sessions, gateway, HybridRetriever(settings, EmptyRoute(), EmptyRoute()))
+    assert client.get(f"/api/v1/jobs/{identifier}").json()["errorCode"] == "MODEL_INVALID_SCHEMA"
+    assert 1 <= len(sent) <= 2
+    with sessions() as db:
+        receipts = db.scalars(select(CallReceipt)).all()
+        assert len(sent) == len(receipts)
+        assert all(r.status in ("failed", "succeeded") for r in receipts)
+
+
+@pytest.mark.asyncio
+async def test_parallel_revisions_keep_rubric_order_and_evidence(setup):
+    import asyncio
+    settings, sessions, client, identifier = setup
+    job = claim_job(sessions, settings)
+    settings.model_concurrency = settings.model_global_concurrency = 2
+    started = []
+    ready = asyncio.Event()
+    original = []
+
+    async def provider(request):
+        data = json.loads(json.loads(request.content)["messages"][1]["content"])
+        if "initialScores" in data and not original:
+            original.extend(row["dimension"] for row in data["initialScores"])
+            challenges = [{"dimension": row["dimension"], "reason": "Check this quote",
+                           "evidence": row["evidence"][0]} for row in data["initialScores"][:2]]
+            result = {"challenges": challenges, "summary": "Two independent checks"}
+            return httpx.Response(200, json={"choices": [{"finish_reason": "stop",
+                                  "message": {"content": json.dumps(result)}}]})
+        if data.get("challengeToCheck"):
+            started.append(data["dimension"])
+            if len(started) == 2:
+                ready.set()
+            await asyncio.wait_for(ready.wait(), 3)
+            body = completion(request).json()
+            msg = body["choices"][0]["message"]
+            msg["content"] = json.dumps({**json.loads(msg["content"]), "band": 2})
+            return httpx.Response(200, json=body)
+        return completion(request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as transport:
+        gateway = ReceiptGateway(settings, sessions, job, transport)
+        await process_job(job, settings, sessions, gateway, HybridRetriever(settings, EmptyRoute(), EmptyRoute()))
+    result = client.get(f"/api/v1/jobs/{identifier}").json()["result"]
+    assert len(started) == 2 and set(started) == set(original[:2])
+    assert [row["dimension"] for row in result["scores"]] == original
+    assert [row["band"] for row in result["scores"]] == [2, 2, 3, 3, 3]
+    assert result["assessmentActivity"]["reviews"] == 2 and result["modelCallsThisRun"] == 9

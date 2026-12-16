@@ -41,3 +41,17 @@ uv run --frozen --extra dev --extra retrieval --extra kafka pytest -q
 
 运行包从实际 Mach-O 部署目标计算最低系统版本，当前 Apple Silicon 包最低 macOS 15.0。orjson 原生库最低15.0；OCR 显式以13.0为目标编译。具体下载以 source-manifest.json 与应用信息为准。本机验收不等于其他系统版本已实机验收。
 
+
+## 完整回归
+
+在空闲的本机回环端口启动一次性 PostgreSQL、Neo4j、Chroma 和 Kafka。使用合成资料，测试结束后移除这组服务和数据卷。GitHub 的 Linux 检查执行全部测试并核对跳过数，macOS 另行检查本机启动和桌面打包。
+
+```sh
+set -eu
+uv sync --frozen --extra dev --extra retrieval --extra kafka --extra language --extra postgres
+export COMPOSE_PROJECT_NAME=inkwise-check-$$
+trap 'docker compose -f deploy/compose.integration.yml --profile kafka down -v' EXIT
+docker compose -f deploy/compose.integration.yml --profile kafka up -d --wait --wait-timeout 120
+.venv/bin/python scripts/wait_test_services.py
+INKWISE_RUN_LOCAL=1 INKWISE_RUN_INTEGRATION=1 INKWISE_RUN_KAFKA=1 .venv/bin/python -m pytest -q -rs
+```

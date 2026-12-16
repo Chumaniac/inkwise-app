@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   source:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
+    env:
+      INKWISE_RUN_LOCAL: "1"
+      INKWISE_RUN_INTEGRATION: "1"
+      INKWISE_RUN_KAFKA: "1"
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -23,7 +27,39 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
         with:
           version: "0.11.32"
-      - run: uv sync --frozen --extra dev --extra retrieval --extra kafka
-      - run: uv run --frozen --extra dev --extra retrieval --extra kafka pytest -q
+      - run: uv sync --frozen --extra dev --extra retrieval --extra kafka --extra language --extra postgres
+      - name: Start disposable integration services
+        run: |
+          docker compose -f deploy/compose.integration.yml --profile kafka up -d --wait --wait-timeout 120
+          .venv/bin/python scripts/wait_test_services.py
+      - name: Run all checks including integration and fail on skipped cases
+        run: |
+          .venv/bin/python -m pytest -q -rs --junitxml="$RUNNER_TEMP/results.xml"
+          .venv/bin/python - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          results = ET.parse(os.path.join(os.environ["RUNNER_TEMP"], "results.xml"))
+          if results.findall(".//skipped"):
+              raise SystemExit("Required tests skipped")
+          PY
+      - name: Remove disposable services
+        if: always()
+        run: docker compose -f deploy/compose.integration.yml --profile kafka down -v
       - name: Check the trial page and workspace scripts
         run: for file in tests/test_demo.mjs tests/test_demo_history.mjs tests/test_demo_theme.mjs tests/test_workspace.mjs; do node "$file"; done
+  native:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with:
+          version: "0.11.32"
+      - name: Exercise the Mac launcher and desktop packaging checks
+        env:
+          INKWISE_RUN_LOCAL: "1"
+        run: uv run --frozen --extra dev --extra retrieval --extra kafka --extra language pytest -q desktop/tests tests/test_local_runtime.py tests/test_language.py

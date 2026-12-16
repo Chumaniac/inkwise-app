@@ -58,7 +58,9 @@ function renderReport(){
   gauge.append(arc);
   circle.append(gauge,el('strong'),el('small'));
   const summary=el('div');summary.append(el('h3',report.summary),el('p',report.mode==='synthetic-example'?'示例分数，以教师确认为准':`${report.stats.length} 字符 · ${report.stats.paragraphs} 段 · ${report.stats.language}。当前由教师手工评定。`));hero.append(circle,summary);root.append(hero);
-  dimensions.forEach((name,i)=>{const row=el('div',undefined,'dimension'),bar=el('div',undefined,'bar');
+  dimensions.forEach((name,i)=>{const row=el('button',undefined,'dimension'),bar=el('div',undefined,'bar');
+    row.type='button';
+    row.addEventListener('click',()=>editField('score-'+i));
     // A native progress element avoids dynamic CSS and honors the strict CSP.
     const meter=document.createElement('progress');meter.max=report.weights[i];meter.setAttribute('aria-label',name);bar.replaceChildren(meter);
     row.append(el('span',name),bar,el('b'));root.append(row);
@@ -109,13 +111,14 @@ function readRubric(){
 function refreshRubric(){
   const scores=readRubric();
   const count=scores.filter(v=>v!==null).length;
-  $('rubric-progress').textContent=`已填 ${count} / 5 项 · Alt + 1–5 切换评分项`;
+  $('rubric-progress').textContent=`已填 ${count} / 5 项 · 回车到下一项 · Alt + 1–5 直接跳转`;
   const circle=$('report').querySelector('.scorecircle');
   const total=count===scores.length?scores.reduce((a,b)=>a+b,0):null;
   circle.querySelector('strong').textContent=total??'—';
   circle.querySelector('circle').setAttribute('stroke-dasharray',`${total??0} 100`);
   circle.querySelector('small').textContent=confirmed?'确认 / 100':count!==5?'待评定':report.mode==='synthetic-example'&&report.scores?.every((v,i)=>v===scores[i])?'示例 / 100':'暂计 / 100';
   $('report').querySelectorAll('.dimension').forEach((row,i)=>{
+    row.setAttribute('aria-label',`编辑${dimensions[i]}，${scores[i]===null?'待评':scores[i]+' 分'}，满分 ${report.weights[i]} 分`);
     row.querySelector('progress').value=scores[i]??0;
     row.querySelector('b').textContent=scores[i]===null?'待评':scores[i]+'/'+report.weights[i];
   });
@@ -134,6 +137,18 @@ function editField(id){
   $('report').querySelector('.teacher').open=true;
   $(id).focus();
 }
+$('report').addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const match=/^score-([0-4])$/.exec(event.target.id);
+  if(!match)return;
+  event.preventDefault();
+  const index=Number(match[1]);
+  if(event.target.value===''||!event.target.validity.valid){
+    toast(`请填写 0 至 ${report.weights[index]} 之间的整数`);
+    return;
+  }
+  editField(index===dimensions.length-1?'teacher-comment':'score-'+(index+1));
+});
 document.addEventListener('keydown',event=>{
   if(!report || $('work-view').hidden || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Digit[1-5]$/.test(event.code))return;
   event.preventDefault();
@@ -194,7 +209,11 @@ $('sample').addEventListener('change',()=>{
 });$('essay').addEventListener('input',()=>{$('text-confirmed').checked=false;invalidate();updateCount();});$('essay-title').addEventListener('input',invalidate);$('policy').addEventListener('change',()=>{$('rubric-label').textContent='请确认评分标准';invalidate();});$('text-confirmed').addEventListener('change',()=>{if(!$('text-confirmed').checked)invalidate();});$('grade').addEventListener('click',()=>makeReport());
 $('reset').addEventListener('click',()=>{if((draftChanged||imageUrl||candidates.length)&&!window.confirm('重置当前的修改和待审核案例？已保存的报告会保留。'))return;current='zh';$('sample').value='zh';candidates=[];loadSample();renderKnowledge();toast('已重置。已保存的报告还在。');});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{const view=button.dataset.view;document.querySelectorAll('.view').forEach(node=>node.hidden=node.id!==`${view}-view`);document.querySelectorAll('[data-view]').forEach(node=>{node.classList.toggle('active',node===button);if(node===button)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});}));
-document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('work-view').hidden){e.preventDefault();makeReport();}});
+document.addEventListener('keydown',e=>{if(e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key!=='Enter'||$('work-view').hidden)return;
+  e.preventDefault();
+  if(report&&$('report').contains(e.target)){approveReport();return;}
+  if(report&&draftChanged){editField('teacher-comment');return;}
+  makeReport();});
 window.addEventListener('pagehide',()=>{clearImage();clearTimeout(toastTimer);});loadSample();renderKnowledge();
 
 let demoHistory=[],historyInvalid=false;
