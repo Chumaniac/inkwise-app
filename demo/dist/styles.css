@@ -362,3 +362,26 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
   #work-view .toolbar { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #review-panel .panelhead h2 { width:auto }
 }
+
+/* The folio and the manuscript share the same ink and paper. */
+.folio { width:112px; flex:none; color:var(--brand) }
+#work-view .pagehead { align-items:center; gap:24px; margin:0 0 24px }
+#work-view h1, #paper-panel #essay-title, .scorehero h3 { font-family:"Songti SC","Noto Serif CJK SC",serif; font-weight:700; letter-spacing:.025em }
+#work-view .pagehead h1 { font-size:clamp(25px,3vw,36px); line-height:1.3 }
+#work-view .toolbar { padding:16px 0; border-block:1px solid var(--border); margin-bottom:24px }
+#paper-panel { border-radius:4px 16px 16px 4px; box-shadow:inset 5px 0 var(--brand),0 8px 22px color-mix(in srgb,var(--brand) 5%,transparent) }
+#paper-panel .panelhead { padding-left:32px; border-bottom:1px solid var(--border) }
+#paper-panel #essay-title { color:var(--brand); font-size:26px; margin-bottom:8px }
+#report .scorehero { background:linear-gradient(115deg,var(--brand),color-mix(in srgb,var(--brand) 80%,black)); color:var(--surface-card); gap:24px }
+#report .scorehero :is(.scorecircle,h3,p,small,strong) { color:inherit }
+#report .scorecircle::before { border-color:color-mix(in srgb,currentColor 22%,transparent) }
+#report .scorehero p { opacity:.88 }
+#report .dimension b { font-variant-numeric:tabular-nums }
+#report .dimension:hover span { text-decoration:underline; text-underline-offset:4px }
+@media(max-width:850px) {
+  .folio { display:none }
+  #work-view .pagehead { gap:4px 12px; margin-bottom:16px }
+  #work-view .toolbar { margin-bottom:16px }
+  #paper-panel .panelhead { padding-left:20px }
+  #report .scorehero { gap:12px }
+}
