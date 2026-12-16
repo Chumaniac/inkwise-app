@@ -23,7 +23,19 @@
   <div class="shell">
     <main id="main" tabindex="-1">
       <section id="work-view" class="view">
-        <div class="pagehead"><img class="folio" src="assets/book.webp" width="110" height="88" alt=""><div><h1>作文评阅</h1><p>粘贴原文，点击评分项修改分数与评语。</p></div><a href="#saved" class="saved-link">已保存的报告</a><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
+        <div class="pagehead"><img class="folio" src="assets/book.webp" width="110" height="88" alt=""><div><h1>作文评阅</h1><p>粘贴作文开始打分，或打开草稿接着批改。</p></div><a href="#saved" class="saved-link">已保存的报告</a><button id="open-review" type="button" class="button secondary" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开评阅文件</button></div>
+        <input id="review-file" type="file" accept=".json,application/json" aria-label="选择墨评网页导出的 JSON 草稿或报告" hidden>
+        <p id="file-error" class="error" role="alert"></p>
+        <dialog id="review-preview" aria-labelledby="preview-title" aria-describedby="preview-meta preview-note">
+          <h2 id="preview-title"></h2>
+          <p id="preview-meta"></p>
+          <div id="preview-essay" tabindex="0" role="region" aria-label="核对作文原文"></div>
+          <p id="preview-note">继续后会替换当前作文、评分和原稿图片。打开的报告需要重新确认。</p>
+          <div class="preview-actions">
+            <button id="cancel-review" class="button secondary" type="button" autofocus>取消</button>
+            <button id="resume-review" class="button primary" type="button">原文无误，继续批改</button>
+          </div>
+        </dialog>
         <div class="toolbar">
           <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
           <div><label for="policy">语言规则</label><select id="policy" name="policy"><option value="auto">跟随所选作文</option><option value="zh">中文书面语</option><option value="mixed">允许中英切换</option><option value="en">英语短文</option><option value="dialect">保留方言表达</option></select></div>
@@ -31,7 +43,7 @@
         </div>
         <nav class="review-stage-nav" aria-label="评阅工作区"><button type="button" id="pane-paper" aria-pressed="true" aria-controls="paper-panel">核对原文</button><button type="button" id="pane-review" aria-pressed="false" aria-controls="review-panel">评分与评语</button></nav><div class="workspace" data-pane="paper">
           <section id="paper-panel" class="paper panel" aria-labelledby="essay-heading">
-            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span></div>
+            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
             <div class="paper-meta"><label for="essay-title">作文题目</label><input id="essay-title" maxlength="100" value="一次小小的改变" name="essay-title" autocomplete="off"></div>
             <label for="essay" class="sr-only">作文正文，最多一万五千字符</label><textarea id="essay" autocorrect="off" autocapitalize="off" spellcheck="false" name="essay" autocomplete="off"></textarea>
             <div class="paperfoot"><span id="char-count"></span><span id="language-label"></span></div>
@@ -45,7 +57,7 @@
             <div id="report" aria-live="polite"></div>
           </section>
         </div>
-        <section id="saved" tabindex="-1" class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">已保存的报告</h2><div><button id="save-demo-report" class="button secondary">保存报告</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">最多保存 10 份示例作文的报告，关闭标签页后清空。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。想保留自己的作文和评语，请导出报告。</span></section>
+        <section id="saved" tabindex="-1" class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">已保存的报告</h2><div><button id="save-demo-report" class="button secondary">保存报告</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">最多保存 10 份示例作文的报告，关闭标签页后清空。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。点“导出报告”保存草稿，下次可用“打开评阅文件”继续批改。</span></section>
       </section>
       <section id="knowledge-view" class="view" hidden>
         <div class="pagehead"><div><h1>规则与案例</h1></div></div>
