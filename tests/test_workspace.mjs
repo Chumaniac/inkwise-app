@@ -95,8 +95,19 @@ console.log('PASS: revision text stays literal, unsaved changes are protected an
   assert.equal(app.element('review-form').hidden,false);
   dimensions[1].open=true;
   assert.equal(app.element('review-scores').children.length,before,'reading evidence must not rebuild teacher fields');
+  app.run("me={role:'reviewer'};renderReport()");
+  assert.equal(app.element('review-form').hidden,true);
+  assert.equal(app.element('review-scores').children.length,0);
   app.run("job={status:'teacher_review',result:{kind:'feedback',findings:[{evidence:{quote:'Original'},suggestion:'Check this'}]}};renderReport()");
   assert.equal(root.children.filter(child=>child.tagName==='DETAILS').length,0,'proofreading remains separate from scoring');
+  assert.equal(app.element('feedback-form').hidden,true);
+  assert.equal(app.element('feedback-findings').children.length,0);
+  assert.ok(root.children.some(child=>child.textContent==='Check this'));
+  for(const role of ['teacher','admin']){
+    app.run("me={role:'"+role+"'};renderReport()");
+    assert.equal(app.element('feedback-form').hidden,false);
+    assert.ok(app.element('feedback-findings').children.length>0);
+  }
 }
 console.log('PASS: compact report keeps warnings, literal evidence and teacher review fields');
 
