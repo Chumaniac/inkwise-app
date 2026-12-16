@@ -11,19 +11,19 @@
 </head>
 <body>
   <a class="skip" href="#main">跳到批改区</a>
-  <aside class="sidebar">
+  <header class="desk-nav">
     <a class="brand" href="./" aria-label="墨评首页"><img src="assets/mark.svg" width="36" height="36" alt=""><span>墨评<small>INKWISE</small></span></a>
     <nav aria-label="主导航">
       <button class="nav active" aria-label="作文批改" data-view="work" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>作文批改</button>
       <button class="nav" aria-label="规则与案例" data-view="knowledge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>规则与案例</button>
     </nav>
+    <p class="privacy-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>作文仅在本机处理</p>
     <button type="button" id="theme-toggle" class="theme-toggle" aria-label="切换到深色外观"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-  </aside>
+  </header>
   <div class="shell">
     <main id="main" tabindex="-1">
       <section id="work-view" class="view">
-        <div class="pagehead"><div><h1>作文评阅</h1><p>直接编辑或粘贴作文，对照原文打分、写评语。</p></div><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
-        <p class="privacy-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>手动评分。作文只在本机处理。</p>
+        <div class="pagehead"><div><h1>作文评阅</h1><p>粘贴作文，逐项打分后导出评阅报告。</p></div><a href="#saved" class="saved-link">已保存的报告</a><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
         <div class="toolbar">
           <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
           <div><label for="policy">语言规则</label><select id="policy" name="policy"><option value="auto">跟随所选作文</option><option value="zh">中文书面语</option><option value="mixed">允许中英切换</option><option value="en">英语短文</option><option value="dialect">保留方言表达</option></select></div>
@@ -31,7 +31,7 @@
         </div>
         <nav class="review-stage-nav" aria-label="评阅工作区"><button type="button" id="pane-paper" aria-pressed="true" aria-controls="paper-panel">核对原文</button><button type="button" id="pane-review" aria-pressed="false" aria-controls="review-panel">评分与评语</button></nav><div class="workspace" data-pane="paper">
           <section id="paper-panel" class="paper panel" aria-labelledby="essay-heading">
-            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">学生作文</h2><span id="paper-kind" class="tag">示例</span></div>
+            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span></div>
             <div class="paper-meta"><label for="essay-title">作文题目</label><input id="essay-title" maxlength="100" value="一次小小的改变" name="essay-title" autocomplete="off"></div>
             <label for="essay" class="sr-only">作文正文，最多一万五千字符</label><textarea id="essay" autocorrect="off" autocapitalize="off" spellcheck="false" name="essay" autocomplete="off"></textarea>
             <div class="paperfoot"><span id="char-count"></span><span id="language-label"></span></div>
@@ -41,11 +41,11 @@
             <p id="input-error" class="error" role="alert"></p>
           </section>
           <section id="review-panel" class="review panel" aria-labelledby="report-heading">
-            <div class="panelhead"><h2 id="report-heading" tabindex="-1">评阅报告</h2><span id="report-state" class="tag amber">示例报告</span><button type="button" class="button primary" id="edit-review">打分写评语</button></div>
+            <div class="panelhead"><h2 id="report-heading" tabindex="-1">评阅报告</h2><span id="report-state" class="tag amber">示例报告</span><button type="button" class="button primary" id="edit-review">打分与评语</button></div>
             <div id="report" aria-live="polite"></div>
           </section>
         </div>
-        <section class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">已保存的报告</h2><div><button id="save-demo-report" class="button secondary">保存报告</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">最多保存 10 份示例作文的报告，关闭标签页后清空。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。想保留自己的作文和评语，请导出报告。</span></section>
+        <section id="saved" tabindex="-1" class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">已保存的报告</h2><div><button id="save-demo-report" class="button secondary">保存报告</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">最多保存 10 份示例作文的报告，关闭标签页后清空。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。想保留自己的作文和评语，请导出报告。</span></section>
       </section>
       <section id="knowledge-view" class="view" hidden>
         <div class="pagehead"><div><h1>规则与案例</h1></div></div>
