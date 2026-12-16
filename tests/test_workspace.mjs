@@ -80,7 +80,7 @@ console.log('PASS: revision text stays literal, unsaved changes are protected an
 
 {
   const app=workspace(async()=>response({}));
-  app.run(`job={status:'teacher_review',result:{total:75,warnings:['SYNTHETIC_RUBRIC_NOT_SCHOOL_STANDARD'],scores:['content','coherence','expression','vocabulary','grammar'].map((dimension,index)=>({dimension,band:3,reason:'Synthetic reason',suggestion:'Synthetic suggestion',evidence:index===4?[]:[{quote:'<img src=x> literal quote',ruleId:'synthetic-rule'}]}))}};renderReport()`);
+  app.run(`me={role:'teacher'};job={status:'teacher_review',result:{total:75,warnings:['SYNTHETIC_RUBRIC_NOT_SCHOOL_STANDARD'],scores:['content','coherence','expression','vocabulary','grammar'].map((dimension,index)=>({dimension,band:3,reason:'Synthetic reason',suggestion:'Synthetic suggestion',evidence:index===4?[]:[{quote:'<img src=x> literal quote',ruleId:'synthetic-rule'}]}))}};renderReport()`);
   const root=app.element('report-content');
   const dimensions=root.children.filter(child=>child.tagName==='DETAILS');
   assert.equal(dimensions.length,5,'all dimensions must remain available');
@@ -91,6 +91,8 @@ console.log('PASS: revision text stays literal, unsaved changes are protected an
   const quote=dimensions[0].children[1].children.find(child=>child.tagName==='BLOCKQUOTE');
   assert.equal(quote.textContent,'“<img src=x> literal quote”','quote markup remains literal text');
   const before=app.element('review-scores').children.length;
+  assert.ok(before > 0);
+  assert.equal(app.element('review-form').hidden,false);
   dimensions[1].open=true;
   assert.equal(app.element('review-scores').children.length,before,'reading evidence must not rebuild teacher fields');
   app.run("job={status:'teacher_review',result:{kind:'feedback',findings:[{evidence:{quote:'Original'},suggestion:'Check this'}]}};renderReport()");
@@ -100,7 +102,7 @@ console.log('PASS: compact report keeps warnings, literal evidence and teacher r
 
 {
   const app=workspace(async()=>response({}));
-  app.run(`job={status:'teacher_review',feedbackIssues:{grammar:'NO_CHANGE_CORRECTION'},result:{total:75,warnings:['RETRIEVAL_A','RETRIEVAL_B'],scores:['content','coherence','expression','vocabulary','grammar'].map(dimension=>({dimension,band:3,reason:dimension==='grammar'?"The verb 'polished' should be 'polished'.":'Synthetic reason',suggestion:'Synthetic suggestion',evidence:[{quote:'Synthetic',ruleId:'synthetic-rule'}]}))}};renderReport()`);
+  app.run(`me={role:'teacher'};job={status:'teacher_review',feedbackIssues:{grammar:'NO_CHANGE_CORRECTION'},result:{total:75,warnings:['RETRIEVAL_A','RETRIEVAL_B'],scores:['content','coherence','expression','vocabulary','grammar'].map(dimension=>({dimension,band:3,reason:dimension==='grammar'?"The verb 'polished' should be 'polished'.":'Synthetic reason',suggestion:'Synthetic suggestion',evidence:[{quote:'Synthetic',ruleId:'synthetic-rule'}]}))}};renderReport()`);
   const root=app.element('report-content');
   assert.equal(root.children.filter(child=>child.textContent==='部分参考检索不可用或已被过滤，评分依据保留当前量规。').length,1,'equivalent retrieval notices appear once');
   const descendants = element => [element, ...element.children.flatMap(descendants)];
