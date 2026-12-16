@@ -559,9 +559,12 @@ console.log('PASS: inconsistent totals explain the problem and keep printing dis
  app.run("token='synthetic';me={role:'teacher'};job={id:'source',version:4,status:'approved',review:{scores:{grammar:3}},result:{scores:[]},payload:{}};revisionListLoaded=true;dirty=true;revisionDirty=true;");
  app.element('review-comment').value='Unpublished teacher edit';app.element('revision-text').value='Unsaved manual revision';
  app.run("setJobStage('revisions');setJobStage('report');setJobStage('source');setJobStage('revisions')");
+ assert.match(app.element('stage-context').textContent,/未保存/);
  assert.equal(app.element('review-comment').value,'Unpublished teacher edit');assert.equal(app.element('revision-text').value,'Unsaved manual revision');assert.equal(app.run('dirty'),true);assert.equal(app.run('revisionDirty'),true);assert.equal(calls.length,0,'view switches must not submit or reload form state');
  app.run("setJobStage('report');focusJobTarget('text-form')");assert.equal(app.run('jobStage'),'source');assert.equal(app.element('stage-source-panel').hidden,false);assert.equal(app.element('text-form').focused,true);
  app.run("job.status='needs_text_review';renderRevisionAvailability()");assert.equal(app.element('stage-revisions').disabled,true);assert.equal(app.run("setJobStage('revisions')"),false);
+ app.run("job.textVersion=3;dirty=false;revisionDirty=false;syncJobStage()");
+ assert.match(app.element('stage-context').textContent,/原文 v3 · 无待保存修改/);
  console.log('PASS: task views retain both edit states, route focus to the visible original and preserve revision eligibility');
 }
 {

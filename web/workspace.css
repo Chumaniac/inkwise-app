@@ -229,3 +229,12 @@ footer{margin:32px auto 24px;max-width:1450px;padding:0 24px}
 #login-panel h1, .heading h1, #job-title { font-family:"Songti SC","Noto Serif CJK SC",serif; letter-spacing:.025em }
 #login-panel p,.workspace-purpose { line-height:1.85; max-width:42em }
 #login-form button[type=submit] { width:100%; min-height:44px }
+
+#stage-context { flex:1 0 100%; font-size:13px; font-variant-numeric:tabular-nums; line-height:1.6; color:inherit }
+#stage-context[data-attention=true] { color:var(--brand); font-weight:600 }
+.job-stage-nav button { min-height:44px; font-size:14px }
+@media(max-width:850px){
+  .job-stage-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; position:sticky }
+  #stage-context { grid-column:1/-1 }
+  .job-stage-nav button { padding-inline:4px; font-size:13px }
+}

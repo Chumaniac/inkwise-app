@@ -97,7 +97,19 @@ function nextJobStep(current,role){
 // Views reuse existing form nodes; navigating within a job never discards edits.
 let jobStage='source';
 function revisionsAvailable(){return !!(['approved','published'].includes(job?.status)&&job?.review?.scores&&job?.result?.kind!=='feedback');}
+function renderStageContext(){
+ const status=$('stage-context');
+ if(!job){status.textContent='';return;}
+ const version=job.textVersion?'原文 v'+job.textVersion:'原文待确认';
+ const pending=mutationRecovery&&mutationRecovery.id===job.id;
+ const changed=dirty||revisionDirty||candidateEdits.size>0;
+ const state=pending?(mutationRecovery.state==='waiting'?'正在提交':'请核对提交结果'):changed?'有未保存修改':'无待保存修改';
+ const label=version+' · '+state;
+ if(status.textContent!==label)status.textContent=label;
+ status.dataset.attention=String(pending||changed);
+}
 function syncJobStage(){
+ renderStageContext();
  for(const [stage,panel]of [['source','stage-source-panel'],['report','stage-report-panel'],['revisions','revision-panel'],['records','stage-records-panel']]){
   $(panel).hidden=jobStage!==stage||(stage==='revisions'&&!revisionsAvailable());
   $('stage-'+stage).setAttribute('aria-pressed',String(jobStage===stage));
@@ -218,7 +230,7 @@ $('rubric').addEventListener('change',alignGrade);
 
 function discardEdits(){if(!dirty&&!revisionDirty&&!candidateEdits.size)return true;if(!window.confirm('有尚未保存的修改，确定离开当前作业吗？'))return false;return true;}
 $('logout').addEventListener('click',()=>{if(discardEdits())logout();});
-$('workspace').addEventListener('input',event=>{const form=event.target.closest('form');if(form&&(['create-form','text-form','review-form','feedback-form','candidate-form','upload-form','experiment-form'].includes(form.id)||form.dataset.unsaved==='true')){dirty=true;editVersion++;if(form.dataset.candidateId)candidateEdits.set(form.dataset.candidateId,editVersion);clearReadiness();$('readiness-status').textContent='有未保存的修改，请先保存或确认后再检查报告。';}});
+$('workspace').addEventListener('input',event=>{const form=event.target.closest('form');if(form&&(['create-form','text-form','review-form','feedback-form','candidate-form','upload-form','experiment-form'].includes(form.id)||form.dataset.unsaved==='true')){dirty=true;editVersion++;renderStageContext();if(form.dataset.candidateId)candidateEdits.set(form.dataset.candidateId,editVersion);clearReadiness();$('readiness-status').textContent='有未保存的修改，请先保存或确认后再检查报告。';}});
 window.addEventListener('beforeunload',event=>{if(dirty||revisionDirty||candidateEdits.size||createRecovery&&!createRecovery.id||createAborter){event.preventDefault();event.returnValue='';}});
 function updateIntentRequirements(){
   const field=$('operator-request');field.required=$('intent').value==='auto';field.setCustomValidity('');
@@ -375,6 +387,7 @@ async function selectJob(id){
 function mutationOwnerCurrent(record){return Boolean(job?.id===record.id&&job.version===record.version&&sessionGeneration===record.session);}
 function mutationContext(record){return Boolean(job?.id===record.id&&job.version===record.version&&selectionVersion===record.selection&&selectionRequest===record.intent&&sessionGeneration===record.session);}
 function renderMutationRecovery(){
+ renderStageContext();
  const value=mutationRecovery,current=value&&job?.id===value.id&&sessionGeneration===value.session;$('mutation-recovery').hidden=!current;if(!current){$('mutation-state').textContent='';$('mutation-observed').textContent='';return;}
  $('mutation-state').textContent=value.message;$('mutation-observed').textContent=value.observed?'上次读取版本 '+value.observed.version+' · '+(states[value.observed.status]||'状态未知')+'。请核对保存内容与处理记录，不以版本变化代替本次操作完成。':'';
  $('mutation-stop').hidden=!mutationAborter;controlDisabled('mutation-read',Boolean(mutationAborter)||!mutationOwnerCurrent(value));$('mutation-open').hidden=!value.observed;controlDisabled('mutation-open',Boolean(mutationAborter));$('mutation-keep').hidden=!value.observed||value.observed.version!==value.version;controlDisabled('mutation-keep',Boolean(mutationAborter)||!mutationContext(value));
@@ -993,7 +1006,7 @@ Object.assign(errors,{
 });
 function clearRevisions(){
   revisionListLoaded=false;clearReassessment();
-  revisionRequest++;revisionAborter?.abort();revisionAborter=null;writingRevision=null;revisionDirty=false;revisionCreateKey=null;revisionBusy=false;$('revision-panel').inert=false;
+  revisionRequest++;revisionAborter?.abort();revisionAborter=null;writingRevision=null;revisionDirty=false;renderStageContext();revisionCreateKey=null;revisionBusy=false;$('revision-panel').inert=false;
   $('revision-panel').hidden=true;$('revision-form').hidden=true;$('revision-confirmation').hidden=true;
   for(const id of ['revision-list','revision-feedback','revision-before','revision-after'])$(id).replaceChildren();
   $('revision-text').value='';$('revision-note').value='';$('revision-status').textContent='';$('revision-reviewed').checked=false;
@@ -1014,7 +1027,7 @@ function revisionConfirmationState(){
 }
 function renderWritingRevision(value){
   clearReassessment();
-  writingRevision=value;revisionDirty=false;$('revision-form').hidden=false;$('revision-diff').hidden=false;
+  writingRevision=value;revisionDirty=false;renderStageContext();$('revision-form').hidden=false;$('revision-diff').hidden=false;
   const editable=revisionEditable(),pending=Object.values(value.resolutions).filter(state=>state==='pending').length;
   const needsWork=Object.values(value.resolutions).filter(state=>state==='needs_work').length;
   $('revision-title').textContent='修订稿 '+value.ordinal;
@@ -1074,7 +1087,7 @@ $('revision-new').addEventListener('click',e=>mutateWritingRevision(e.target,asy
   revisionCreateKey=null;renderWritingRevision(data);await refreshWritingRevisions();
 }));
 $('revision-form').addEventListener('input',e=>{editVersion++;
-  if(!revisionEditable())return;revisionDirty=true;$('revision-reviewed').checked=false;
+  if(!revisionEditable())return;revisionDirty=true;renderStageContext();$('revision-reviewed').checked=false;
   if(e.target.id==='revision-text'){
     $('revision-diff').hidden=true;
     $('revision-feedback').querySelectorAll('select').forEach(select=>{select.value='pending';});
