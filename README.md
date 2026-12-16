@@ -10,7 +10,7 @@
 
 ## 下载
 
-[Windows x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16/Inkwise-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16/Inkwise-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16/Inkwise-offline-linux-x64.tar.gz)
+[Windows x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16.2/Inkwise-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16.2/Inkwise-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16.2/Inkwise-offline-linux-x64.tar.gz)
 
 网页、Windows 和 Linux 版由老师手动评分，作文留在本机。Mac 版还可用本地模型辅助评分。老师确认前，报告标为草稿。
 
@@ -21,14 +21,14 @@
 ## 可以做什么
 
 - 粘贴作文或上传原稿图片。点击待核对的片段，在原文中定位，再对照原稿修改。
-- 从每条评语定位到对应的原句，查看评分依据。
+- 点评分项直接改分，按回车填写下一项。可从评语跳回原句核对依据。
 - 修改分数和评语，保存教师的最终意见。
 - 对照首稿和修订稿，记录每条意见是否已处理。
 - 导出评阅报告。
 
 ## 安装 Mac 版
 
-1. 在[发行页](https://github.com/Chumaniac/inkwise-app/releases/tag/desktop-2026.12.16)下载 `Inkwise-macos-arm64.zip`，解压后把「墨评」放进「应用程序」。
+1. 在[发行页](https://github.com/Chumaniac/inkwise-app/releases/tag/desktop-2026.12.16.2)下载 `Inkwise-macos-arm64.zip`，解压后把「墨评」放进「应用程序」。
 2. 按[准备本机评分服务](docs/local-model-setup.md)安装 Ollama 和评分模型。
 3. 打开墨评。首次启动会创建工作区和登录用的 `teacher-access.txt`。
 
