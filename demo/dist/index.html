@@ -23,7 +23,7 @@
   <div class="shell">
     <main id="main" tabindex="-1">
       <section id="work-view" class="view">
-        <div class="pagehead"><img class="folio" src="assets/book.webp" width="110" height="88" alt=""><div><h1>作文评阅</h1><p>粘贴作文开始打分，或打开草稿接着批改。</p></div><a href="#saved" class="saved-link">已保存的报告</a><button id="open-review" type="button" class="button secondary" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开评阅文件</button></div>
+        <div class="pagehead"><img class="folio" src="assets/book.webp" width="110" height="88" alt=""><div><h1>作文评阅</h1><p>粘贴作文开始打分，或打开草稿接着批改。</p></div><a href="#saved" class="saved-link">示例记录</a><button id="open-review" type="button" class="button secondary" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开评阅文件</button></div>
         <input id="review-file" type="file" accept=".json,application/json" aria-label="选择墨评网页导出的 JSON 草稿或报告" hidden>
         <p id="file-error" class="error" role="alert"></p>
         <dialog id="review-preview" aria-labelledby="preview-title" aria-describedby="preview-meta preview-note">
@@ -37,7 +37,7 @@
           </div>
         </dialog>
         <div class="toolbar">
-          <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
+          <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="" disabled hidden>选择示例</option><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
           <div><label for="policy">语言规则</label><select id="policy" name="policy"><option value="auto">跟随所选作文</option><option value="zh">中文书面语</option><option value="mixed">允许中英切换</option><option value="en">英语短文</option><option value="dialect">保留方言表达</option></select></div>
           <div class="rubric-chip"><small>评分标准</small><strong id="rubric-label">七年级 · 叙事文</strong></div>
         </div>
@@ -49,7 +49,7 @@
             <div class="paperfoot"><span id="char-count"></span><span id="language-label"></span></div>
             <details class="ocr"><summary>对照原稿图片</summary><p>试用页不识别图片里的文字。可以选一张图片对照着录入，图片不会上传。</p><label class="upload" for="image-input">选择原稿图片（PNG / JPEG，最多 10 MB）</label><input id="image-input" type="file" accept="image/png,image/jpeg" name="image-input" autocomplete="off"><img width="1200" height="900" decoding="async" id="image-preview" alt="本机选择的作文原稿" hidden><button id="clear-image" class="button secondary" hidden>移除图片</button><p class="hint">只改录入时的笔误。原稿里的错别字请保留，方便讲评。</p></details>
             <label class="check"><input type="checkbox" id="text-confirmed" checked name="text-confirmed" autocomplete="off">已核对原文，本次评阅以这份文字为准</label>
-            <button id="grade" aria-keyshortcuts="Control+Enter Meta+Enter" class="button primary">开始评阅 <span>Ctrl / ⌘ + Enter</span></button>
+            <button id="grade" aria-keyshortcuts="Control+Enter Meta+Enter" class="button primary"><strong id="grade-label">开始评阅</strong> <span>Ctrl / ⌘ + Enter</span></button>
             <p id="input-error" class="error" role="alert"></p>
           </section>
           <section id="review-panel" class="review panel" aria-labelledby="report-heading">
@@ -57,7 +57,7 @@
             <div id="report" aria-live="polite"></div>
           </section>
         </div>
-        <section id="saved" tabindex="-1" class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">已保存的报告</h2><div><button id="save-demo-report" class="button secondary">保存报告</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">最多保存 10 份示例作文的报告，关闭标签页后清空。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。点“导出报告”保存草稿，下次可用“打开评阅文件”继续批改。</span></section>
+        <section id="saved" tabindex="-1" class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">示例记录</h2><div><button id="save-demo-report" class="button secondary" hidden>保存此示例</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">这里最多保留 10 份示例，关闭标签页后清空。自己的作文请点“导出报告”保存到本机。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。点“导出报告”保存草稿，下次可用“打开评阅文件”继续批改。</span></section>
       </section>
       <section id="knowledge-view" class="view" hidden>
         <div class="pagehead"><div><h1>规则与案例</h1></div></div>

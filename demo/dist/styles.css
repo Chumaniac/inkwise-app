@@ -423,6 +423,17 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 #review-preview::backdrop { background:rgb(0 0 0 / 40%) }
 #preview-title { font:700 22px/1.5 "Songti SC","Noto Serif CJK SC",serif; margin:0 }
 #review-preview p { font-size:14px; line-height:1.65; color:var(--text-secondary); margin:8px 0 16px }
-#preview-essay { overflow:auto; max-height:40dvh; white-space:pre-wrap; line-height:1.9; padding:16px; border-radius:8px; background:var(--surface-muted) }
+#preview-essay { overflow:auto; max-height:50dvh; white-space:pre-wrap; line-height:1.9; padding:16px; border-radius:8px; background:var(--surface-muted) }
 #review-preview .preview-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px }
 #review-preview button { min-height:44px }
+
+#work-view .pagehead #open-review { align-self:center }
+#report .check[hidden], #save-demo-report[hidden] { display:none }
+#student-note { white-space:pre-wrap; overflow-wrap:anywhere; text-align:start; color:var(--text-primary) }
+.session-history > :is(.hint,#demo-history-state,#demo-history-list) { padding-inline:clamp(16px,3vw,32px) }
+.session-history .panelhead > div:has(#save-demo-report[hidden]) { width:auto; display:flex }
+@media (max-width:850px) {
+  #work-view .pagehead #open-review { padding-inline:10px }
+  #grade > span { display:none }
+  #rubric-progress { line-height:1.6 }
+}
