@@ -69,8 +69,25 @@ function renderReport(){
   ['作文点评','评分标准','确认记录'].forEach((name,i)=>{const b=el('button',name,`report-tab${i===0?' active':''}`);b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{for(const child of tabs.children){child.classList.remove('active');child.setAttribute('aria-pressed','false');}b.classList.add('active');b.setAttribute('aria-pressed','true');renderDetail(i,body);});tabs.append(b);});root.append(tabs,body);renderDetail(0,body);
   const teacher=el('details',undefined,'teacher');teacher.append(el('summary','填写分数和评语'));
   const progress=el('p','','rubric-progress');progress.id='rubric-progress';teacher.append(progress);
-  dimensions.forEach((name,i)=>{const label=el('label',undefined,'adjust');label.append(el('span',`${name} / ${report.weights[i]}`));const input=document.createElement('input');input.id=`score-${i}`;input.type='number';input.min='0';input.max=String(report.weights[i]);input.step='1';if(report.scores)input.value=String(report.scores[i]);input.setAttribute('aria-keyshortcuts','Alt+'+(i+1));input.addEventListener('input',reviewChanged);label.append(input);teacher.append(label);});
-  const commentLabel=el('label','教师评语（改分时请说明原因）');commentLabel.htmlFor='teacher-comment';const comment=document.createElement('textarea');comment.id='teacher-comment';comment.value=report.comment||'';comment.maxLength=2000;comment.placeholder='用一条具体建议帮助学生完成下一稿';comment.addEventListener('input',reviewChanged);teacher.append(commentLabel,comment);root.append(teacher);
+  dimensions.forEach((name,i)=>{const label=el('label',undefined,'adjust');label.append(el('span',`${name} / ${report.weights[i]}`));const input=document.createElement('input');input.id=`score-${i}`;input.type='number';input.min='0';input.max=String(report.weights[i]);input.step='1';if(report.scores)input.value=String(report.scores[i]);input.setAttribute('aria-keyshortcuts','Alt+'+(i+1));input.addEventListener('input',reviewChanged);label.append(input);
+    const error=el('small','','score-error');
+    error.id=input.id+'-error';
+    error.hidden=true;
+    error.setAttribute('role','alert');
+    input.setAttribute('aria-describedby',error.id);
+    teacher.append(label,error);
+  });
+  const commentLabel=el('label','教师评语（改分时请说明原因）');commentLabel.htmlFor='teacher-comment';const comment=document.createElement('textarea');comment.id='teacher-comment';comment.value=report.comment||'';comment.maxLength=2000;comment.placeholder='用一条具体建议帮助学生完成下一稿';comment.addEventListener('input',reviewChanged);teacher.append(commentLabel,comment);root.insertBefore(teacher,tabs);
+  const quote=el('blockquote','','review-quote');
+  quote.hidden=true;
+  progress.after(quote);
+  teacher.addEventListener('focusin',({target})=>{
+    if(!target.id.startsWith('score-'))return;
+    const rule=rules[Number(target.id.slice(6))];
+    const note=report.feedback.find(f=>f.rule===rule.id&&f.quote&&report.text.includes(f.quote));
+    quote.textContent=note?'“'+note.quote+'”':rule.text;
+    quote.hidden=false;
+  });
   const reuse=el('label',undefined,'check'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='allow-reuse';reuse.append(checkbox,el('span','将这篇示例加入本页的待审核案例'));root.append(reuse);
   const actions=el('div',undefined,'review-actions'),approve=el('button','确认本次评阅','button primary'),download=el('button','导出报告','button secondary');approve.id='approve';approve.addEventListener('click',approveReport);download.addEventListener('click',downloadReport);actions.append(approve,download);root.append(actions);
   refreshRubric();
@@ -123,7 +140,15 @@ function refreshRubric(){
     row.querySelector('b').textContent=scores[i]===null?'待评':scores[i]+'/'+report.weights[i];
   });
 }
+function scoreWarning(input,required=false){
+  const warning=$(input.id+'-error');
+  const invalid=!input.validity.valid||(required&&input.value==='');
+  warning.textContent=invalid?`请填写 0 至 ${input.max} 之间的整数`:'';
+  warning.hidden=!invalid;
+  input.setAttribute('aria-invalid',String(invalid));
+}
 function reviewChanged(event){
+  if(event.target.id.startsWith('score-'))scoreWarning(event.target);
   if(event.target.id==='teacher-comment'&&!confirmed&&$('report-state').textContent==='已修改 · 待确认')return;
   const wasConfirmed=confirmed;
   confirmed=false;
@@ -144,7 +169,7 @@ $('report').addEventListener('keydown',event=>{
   event.preventDefault();
   const index=Number(match[1]);
   if(event.target.value===''||!event.target.validity.valid){
-    toast(`请填写 0 至 ${report.weights[index]} 之间的整数`);
+    scoreWarning(event.target,true);
     return;
   }
   editField(index===dimensions.length-1?'teacher-comment':'score-'+(index+1));
@@ -159,8 +184,9 @@ function currentReview(allowIncomplete=false){
   const scores=readRubric();
   const invalid=scores.findIndex((score,i)=>score===null && (!allowIncomplete || !$('score-'+i).validity.valid));
   if(invalid!==-1){
+    scoreWarning($('score-'+invalid),true);
     editField('score-'+invalid);
-    throw Error('请为五个评分项填写整数，分数不能超过每项满分。');
+    return null;
   }
   const draft={...report,scores,comment:$('teacher-comment').value,approved:false};
   if(scores.includes(null)){
@@ -172,8 +198,8 @@ function currentReview(allowIncomplete=false){
 function approveReport(){
   if(!report)return;
   if(confirmed){toast('本次评阅已确认。修改内容后可重新评阅。');return;}
-  let draft;
-  try{draft=currentReview();}catch(error){toast(error.message);return;}
+  const draft=currentReview();
+  if(!draft)return;
   const scores=draft.scores, comment=draft.comment.trim();
   if((!report.scores||scores.some((v,i)=>v!==report.scores[i]))&&!comment){editField('teacher-comment');toast('修改或填写评分时，请写明教师判断依据。');return;}
   draftChanged=true;
@@ -185,7 +211,7 @@ function approveReport(){
     toast('已确认，并提交为待审核的教学案例。');
   }else toast('已确认，可以导出报告。');
 }
-function downloadReport(){if(!report)return;let draft;try{draft=currentReview(true);}catch(error){toast(error.message);return;}const payload={...draft,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};downloadJson(payload,'inkwise-demo-report.json');}
+function downloadReport(){if(!report)return;const draft=currentReview(true);if(!draft)return;const payload={...draft,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};downloadJson(payload,'inkwise-demo-report.json');}
 function downloadJson(data,name){
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download=name;a.click();
@@ -228,7 +254,7 @@ function renderDemoHistory(){
 }
 $('save-demo-report').addEventListener('click',()=>{try{
  if(!report||report.mode!=='synthetic-example')throw Error('只能保存示例作文的报告。自己输入的作文请直接导出。');
- const copy=currentReview();
+ const copy=currentReview();if(!copy)return;
  const latestHistory=parseHistory(sessionStorage.getItem(HISTORY_KEY));
  const next=[{id:newId(),savedAt:new Date().toISOString(),report:copy},...latestHistory].slice(0,10),raw=JSON.stringify({version:1,items:next});parseHistory(raw);sessionStorage.setItem(HISTORY_KEY,raw);demoHistory=next;draftChanged=false;renderDemoHistory();$('demo-history-state').textContent='已保存。关闭标签页前可以导出。';
  }catch(error){$('demo-history-state').textContent=error.message;}});
