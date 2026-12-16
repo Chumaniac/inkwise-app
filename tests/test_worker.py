@@ -308,7 +308,20 @@ async def test_identical_inflight_requests_share_result_but_not_mutations(setup)
         first, second = await asyncio.gather(read(), read())
         first.summary = "modified by one caller"
         assert second.summary != first.summary and budget.used == 1
-        assert await read() == second and budget.used == 1
+        # A cached reply still needs a fresh lease check, but loading the
+        # full essay again in the same transaction would duplicate that read.
+        from sqlalchemy import event
+        loaded = []
+
+        def observe_load(row, context):
+            loaded.append(row.id)
+
+        event.listen(Job, "load", observe_load)
+        try:
+            assert await read() == second and budget.used == 1
+        finally:
+            event.remove(Job, "load", observe_load)
+        assert loaded == [job.id]
         await read(2)
         assert budget.used == 2
         await gateway.close()

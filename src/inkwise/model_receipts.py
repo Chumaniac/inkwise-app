@@ -11,7 +11,7 @@ from inkwise.provider_io import service_url
 from inkwise.rubrics import canonical, digest
 
 
-def lock_job_lease(db, job, status="running"):
+def lock_job_lease(db, job, status="running") -> Job:
     """Fence all new work and result writes with the current, unexpired lease."""
     result = db.execute(update(Job).where(
         Job.id == job.id, Job.tenant_id == job.tenant_id, Job.lease_id == job.lease_id,
@@ -22,7 +22,7 @@ def lock_job_lease(db, job, status="running"):
     from inkwise.revision_binding import assert_assessment_binding
     current = db.get(Job, job.id)
     assert_assessment_binding(db, current)
-
+    return current
 
 
 class ReceiptGateway(ModelGateway):
@@ -38,8 +38,7 @@ class ReceiptGateway(ModelGateway):
 
     def reserve(self, key: str, stage: str, legacy_key=None) -> tuple[str, dict | None, int]:
         with self.sessions.begin() as db:
-            lock_job_lease(db, self.job)
-            current = db.get(Job, self.job.id)
+            current = lock_job_lease(db, self.job)
             if not current or current.status != "running" or current.lease_id != self.job.lease_id:
                 raise DomainError("JOB_CANCELLED")
             found = db.scalar(select(CallReceipt).where(CallReceipt.job_id == current.id,
