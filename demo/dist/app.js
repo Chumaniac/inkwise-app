@@ -90,6 +90,10 @@ function renderReport(){
   });
   const reuse=el('label',undefined,'check'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='allow-reuse';reuse.append(checkbox,el('span','将这篇示例加入本页的待审核案例'));root.append(reuse);
   const actions=el('div',undefined,'review-actions'),approve=el('button','确认本次评阅','button primary'),download=el('button','导出报告','button secondary');approve.id='approve';approve.addEventListener('click',approveReport);download.addEventListener('click',downloadReport);actions.append(approve,download);root.append(actions);
+  const student=el('button','下载学生版（纯文本）','button secondary');
+  student.id='student-copy';
+  student.addEventListener('click',downloadStudentCopy);
+  root.append(student);
   refreshRubric();
 }
 function renderDetail(index,root){
@@ -126,6 +130,7 @@ function readRubric(){
   });
 }
 function refreshRubric(){
+  $('student-copy').hidden=!confirmed;
   const scores=readRubric();
   const count=scores.filter(v=>v!==null).length;
   $('rubric-progress').textContent=`已填 ${count} / 5 项 · 回车到下一项 · Alt + 1–5 直接跳转`;
@@ -211,9 +216,27 @@ function approveReport(){
     toast('已确认，并提交为待审核的教学案例。');
   }else toast('已确认，可以导出报告。');
 }
-function downloadReport(){if(!report)return;const draft=currentReview(true);if(!draft)return;const payload={...draft,disclaimer:'示例报告，不是正式成绩。',exportedAt:new Date().toISOString()};downloadJson(payload,'inkwise-demo-report.json');}
+function downloadReport(){
+  if(!report)return;
+  const draft=currentReview(true);
+  if(!draft)return;
+  const disclaimer=confirmed?'教师已确认本次评阅。':'评阅草稿，尚未确认。';
+  downloadJson({...draft,disclaimer,exportedAt:new Date().toISOString()},confirmed?'inkwise-demo-report.json':'inkwise-draft.json');
+  if(!confirmed)toast('已导出草稿。确认评阅后可下载学生版。');
+}
+function downloadStudentCopy(){
+  if(!confirmed||!report?.approved||!report.scores)return;
+  const lines=[report.title,report.mode==='synthetic-example'?'示例作文评阅':'作文评阅','',
+    ...dimensions.map((label,i)=>label+'　'+report.scores[i]+' / '+report.weights[i]),
+    '总分　'+report.scores.reduce((sum,n)=>sum+n,0)+' / 100'];
+  if(report.comment)lines.push('','教师评语',report.comment);
+  downloadFile(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/plain;charset=utf-8'}),'inkwise-student.txt');
+}
 function downloadJson(data,name){
-  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  downloadFile(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),name);
+}
+function downloadFile(blob,name){
+  const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -248,7 +271,7 @@ function renderDemoHistory(){
  $('demo-history-list').replaceChildren();
  for(const item of demoHistory){const row=el('article',undefined,'history-row'),open=el('button','打开报告','button secondary'),download=el('button','导出 JSON','button secondary');row.append(el('strong',item.report.title),el('span',`${item.report.scores?item.report.scores.reduce((a,b)=>a+b,0)+' 分':'待评定'} · ${item.report.approved?'已确认':'待复核'} · ${new Date(item.savedAt).toLocaleString('zh-CN')}`));
  open.addEventListener('click',()=>{if(!window.confirm('载入这份已保存报告？当前未保存编辑将被替换。'))return;const match=Object.entries(samples).find(([,s])=>s.text===item.report.text);draftChanged=false;current=match[0];$('sample').value=current;$('essay-title').value=item.report.title;$('essay').value=item.report.text;$('policy').value=item.report.policy;$('text-confirmed').checked=true;clearImage();updateCount();report=structuredClone(item.report);confirmed=report.approved;renderReport();$('report-state').textContent='已载入保存的报告 · '+(confirmed?'当时已确认':'待教师确认');setReviewPane('review',true);});
- download.addEventListener('click',()=>downloadJson(item,'inkwise-saved-report.json'));row.append(open,download);$('demo-history-list').append(row);}
+ download.addEventListener('click',()=>downloadJson(item,item.report.approved?'inkwise-saved-report.json':'inkwise-saved-draft.json'));row.append(open,download);$('demo-history-list').append(row);}
  if(!demoHistory.length&&!historyInvalid)$('demo-history-state').textContent='还没有保存报告。';
  $('save-demo-report').disabled=historyInvalid;
 }

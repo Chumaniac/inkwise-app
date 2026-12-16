@@ -252,6 +252,15 @@ async def test_proofread_produces_no_grade_and_cannot_enter_scoring_cases(setup)
     result=client.get(f'/api/v1/jobs/{identifier}').json()
     assert result['status']=='teacher_review' and result['result']['total'] is None and result['result']['scores']==[]
     assert model.calls==1
+    with sessions.begin() as db:
+        db.get(Identity, "teacher").role = "reviewer"
+    denied = client.post(f"/api/v1/jobs/{identifier}/feedback-approval",
+                         json={"version": result["version"], "comment": "Must not publish"})
+    assert denied.status_code == 403
+    with sessions.begin() as db:
+        row = db.get(Job, identifier)
+        assert (row.status, row.version, row.review) == ("teacher_review", result["version"], None)
+        db.get(Identity, "teacher").role = "teacher"
     approved=client.post(f'/api/v1/jobs/{identifier}/feedback-approval',json={'version':result['version'],'comment':'Teacher checked'})
     assert approved.status_code==200 and approved.json()['review']['findings']==[]
     rejected=client.post(f'/api/v1/jobs/{identifier}/candidates',json={'version':approved.json()['version'],'anonymizedText':'Example',

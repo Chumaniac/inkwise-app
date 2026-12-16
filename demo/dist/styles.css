@@ -407,3 +407,6 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 @media (max-width:850px) {
   body:has(#work-view:not([hidden])) #toast { inset-block-end:calc(80px + env(safe-area-inset-bottom)) }
 }
+
+#student-copy { width:100%; margin-top:8px }
+#student-copy[hidden] { display:none }

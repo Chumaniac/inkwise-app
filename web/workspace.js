@@ -552,7 +552,12 @@ $('cancel-job').addEventListener('click',e=>busy(e.target,async()=>{if(!await mu
 $('retry-job').addEventListener('click',e=>busy(e.target,async()=>{if(!await mutateCurrentJob('retries',{method:'POST',body:{version:job.version}}))return;renderJob();schedulePoll();}));
 function renderReport(){
   const root=$('report-content');root.replaceChildren();$('review-scores').replaceChildren();
-  const feedbackOnly=job.result?.kind==='feedback';$('review-form').hidden=job.status!=='teacher_review'||feedbackOnly;$('feedback-form').hidden=job.status!=='teacher_review'||!feedbackOnly;$('candidate-form').hidden=feedbackOnly||!['approved','published'].includes(job.status);$('explain-report').disabled=!job.result;$('withdraw-experiment').hidden=!job.result?.experiment||job.experimentParticipation==='withdrawn';
+  const feedbackOnly=job.result?.kind==='feedback';
+  const canApprove=job.status==='teacher_review'&&['teacher','admin'].includes(me?.role);
+  $('review-form').hidden=!canApprove||feedbackOnly;
+  $('feedback-form').hidden=!canApprove||!feedbackOnly;
+  if(job.status==='teacher_review'&&!canApprove)root.append(node('p','等待任课教师确认，当前可查看原文和建议。','hint'));
+  $('candidate-form').hidden=feedbackOnly||!['approved','published'].includes(job.status);$('explain-report').disabled=!job.result;$('withdraw-experiment').hidden=!job.result?.experiment||job.experimentParticipation==='withdrawn';
   if(!job.result){root.append(node('p',['queued','running'].includes(job.status)?'正在评阅，完成后自动更新。':'确认原文后开始评阅。','hint'));return;}
   const feedback=job.result.kind==='feedback',items=feedback?job.result.findings:job.result.scores;
   if(!Array.isArray(items)||items.length>(feedback?12:5)||items.some(item=>!item||typeof item!=='object'||(feedback?(!item.evidence||typeof item.evidence.quote!=='string'):(!Array.isArray(item.evidence)||typeof item.dimension!=='string')))||(!feedback&&job.result.warnings!==undefined&&!Array.isArray(job.result.warnings))||job.review&&(!feedback&&(!job.review.scores||typeof job.review.scores!=='object'))){
@@ -576,7 +581,7 @@ function renderReport(){
     const findings=job.review?.findings||job.result.findings||[];
     for(const [index,item] of findings.entries()){
       root.append(node('blockquote',item.evidence.quote),citationButton(item.evidence),node('p',item.suggestion));
-      if(!job.review){const label=node('label',undefined,'check'),check=document.createElement('input');check.type='checkbox';check.checked=false;check.id=`proof-include-${index}`;label.append(check,node('span','发布这条建议'));const area=document.createElement('textarea');area.id=`proof-suggestion-${index}`;area.maxLength=700;area.value=item.suggestion;$('feedback-findings').append(label,area);}
+      if(canApprove&&!job.review){const label=node('label',undefined,'check'),check=document.createElement('input');check.type='checkbox';check.checked=false;check.id=`proof-include-${index}`;label.append(check,node('span','发布这条建议'));const area=document.createElement('textarea');area.id=`proof-suggestion-${index}`;area.maxLength=700;area.value=item.suggestion;$('feedback-findings').append(label,area);}
     }
     if(!findings.length)root.append(node('p','未发现可发布的具体问题，仍请教师核对。','hint'));
     if(job.review)root.append(node('p',job.review.comment));return;
@@ -610,6 +615,7 @@ function renderReport(){
     details.append(summary,article);root.append(details);
   }
   if(job.review){root.append(node('h3','教师总评'),node('p',job.review.comment));return;}
+  if(!canApprove)return;
   $('feedback-confirmation').checked=false;
   $('review-scores').append(node('p','模型评语默认不发布。核对后可逐项采纳或改写；未选项只保留教师总评。','hint'));
   for(const score of job.result.scores){

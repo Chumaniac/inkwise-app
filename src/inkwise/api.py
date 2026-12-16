@@ -22,7 +22,7 @@ from inkwise.database import Candidate, CallReceipt, Identity, Job, JobEvent, Wr
 from inkwise.errors import DomainError
 from inkwise.rubrics import RubricRepository
 from inkwise.service import (authorize_classroom, cancel_job, create_candidate, create_job, event,
-                             get_job, job_scope, review_job, snapshot, confirm_text)
+                             get_job, get_job_for_approval, job_scope, review_job, snapshot, confirm_text)
 from inkwise.service import mutate
 from inkwise.ocr import normalize_image, store_image
 from inkwise.cache_storage import image_admission
@@ -265,7 +265,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/v1/jobs/{job_id}/feedback-approval")
     def approve_feedback(job_id: str,body: FeedbackApproval,user: User,db=DB):
-        job=get_job(db,user,job_id)
+        job = get_job_for_approval(db, user, job_id)
         if job.status!='teacher_review' or not job.result or job.result.get('kind')!='feedback':raise DomainError('REPORT_NOT_READY')
         if not body.comment.strip():raise DomainError('INVALID_REQUEST',422)
         from inkwise.contracts import Rubric

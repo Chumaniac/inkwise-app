@@ -149,10 +149,15 @@ def cancel_job(db: Session, principal: Principal, job_id: str, version: int) -> 
     return mutate(db, job, version, principal, "job.cancelled", status="cancelled", lease_id=None, lease_until=None)
 
 
-def review_job(db: Session, principal: Principal, job_id: str, body: Review) -> Job:
+def get_job_for_approval(db: Session, principal: Principal, job_id: str) -> Job:
     job = get_job(db, principal, job_id)
     if principal.role not in (Role.TEACHER, Role.ADMIN):
-        raise DomainError('FORBIDDEN', 403)
+        raise DomainError("FORBIDDEN", 403)
+    return job
+
+
+def review_job(db: Session, principal: Principal, job_id: str, body: Review) -> Job:
+    job = get_job_for_approval(db, principal, job_id)
     from inkwise.revision_binding import assert_assessment_binding
     assert_assessment_binding(db, job)
     if job.status != "teacher_review" or not job.rubric or not job.result or job.result.get("kind")=="feedback":
