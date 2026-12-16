@@ -254,7 +254,11 @@ function renderDemoHistory(){
 }
 $('save-demo-report').addEventListener('click',()=>{try{
  if(!report||report.mode!=='synthetic-example')throw Error('只能保存示例作文的报告。自己输入的作文请直接导出。');
- const copy=currentReview();if(!copy)return;
+ const copy=currentReview();
+ if(!copy){
+   $('demo-history-state').textContent='报告未保存。请先修正标出的分数，再保存报告。';
+   return;
+ }
  const latestHistory=parseHistory(sessionStorage.getItem(HISTORY_KEY));
  const next=[{id:newId(),savedAt:new Date().toISOString(),report:copy},...latestHistory].slice(0,10),raw=JSON.stringify({version:1,items:next});parseHistory(raw);sessionStorage.setItem(HISTORY_KEY,raw);demoHistory=next;draftChanged=false;renderDemoHistory();$('demo-history-state').textContent='已保存。关闭标签页前可以导出。';
  }catch(error){$('demo-history-state').textContent=error.message;}});
