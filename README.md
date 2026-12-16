@@ -10,7 +10,7 @@
 
 ## 下载
 
-[Windows x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16.3/Inkwise-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16.3/Inkwise-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/inkwise-app/releases/download/desktop-2026.12.16.3/Inkwise-offline-linux-x64.tar.gz)
+[Windows x64](https://github.com/Chumaniac/inkwise-app/releases/latest/download/Inkwise-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/inkwise-app/releases/latest/download/Inkwise-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/inkwise-app/releases/latest/download/Inkwise-offline-linux-x64.tar.gz)
 
 网页、Windows 和 Linux 版由老师手动评分，作文留在本机。Mac 版还可用本地模型辅助评分。老师确认前，报告标为草稿。
 
@@ -28,7 +28,7 @@
 
 ## 安装 Mac 版
 
-1. 在[发行页](https://github.com/Chumaniac/inkwise-app/releases/tag/desktop-2026.12.16.3)下载 `Inkwise-macos-arm64.zip`，解压后把「墨评」放进「应用程序」。
+1. 在[发行页](https://github.com/Chumaniac/inkwise-app/releases/latest)下载 `Inkwise-macos-arm64.zip`，解压后把「墨评」放进「应用程序」。
 2. 按[准备本机评分服务](docs/local-model-setup.md)安装 Ollama 和评分模型。
 3. 打开墨评。首次启动会创建工作区和登录用的 `teacher-access.txt`。
 
