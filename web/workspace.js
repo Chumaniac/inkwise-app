@@ -1286,32 +1286,46 @@ for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
     text.focus({preventScroll:true});
     text.scrollIntoView({block:'center'});
   };
-  const next = document.createElement('button');
   const location = document.createElement('span');
-  next.type = 'button';
-  next.textContent = '找下一处';
-  next.title = '在稿纸上选中一段文字，再查找下一处相同内容';
-  next.setAttribute('aria-controls', id);
   location.setAttribute('role', 'status');
-  next.onclick = () => {
+  function find(direction) {
     const {value, selectionStart:start, selectionEnd:end} = text;
     const query = value.slice(start, end);
     text.focus({preventScroll:true});
     if (!query.trim()) { location.textContent = '请先在稿纸上选中文字'; return; }
-    let at = value.indexOf(query, end);
-    const wrap = at < 0;
-    if (wrap) at = value.indexOf(query);
-    if (at === start) { location.textContent = '只有这一处'; return; }
+    // Count matches without keeping the manuscript or selection after the click.
+    let count = 0, index = 0, first = -1, last = -1, previous = -1, next = -1;
+    for (let at = value.indexOf(query); at >= 0; at = value.indexOf(query, at + 1)) {
+      if (first < 0) first = at;
+      if (at < start) previous = at;
+      if (at > start && next < 0) next = at;
+      if (at === start) index = count;
+      last = at;
+      count++;
+    }
+    if (count === 1) { location.textContent = '只有这一处'; return; }
+    const at = direction > 0 ? (next < 0 ? first : next) : (previous < 0 ? last : previous);
+    const ordinal = (index + direction + count) % count + 1;
     text.setSelectionRange(at, at + query.length);
-    location.textContent = wrap ? '已回到第一处' : '已找到下一处';
+    location.textContent = '第 ' + ordinal + ' 处，共 ' + count + ' 处';
     text.scrollIntoView({block:'nearest'});
-  };
+  }
+  function searchButton(direction) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = direction > 0 ? '找下一处' : '找上一处';
+    button.title = '选中文字后查找相同内容';
+    button.setAttribute('aria-controls', id);
+    button.onclick = () => find(direction);
+    return button;
+  }
+  const previous = searchButton(-1), next = searchButton(1);
   text.addEventListener('input', () => { location.textContent = ''; });
   // Keep the selection and counter in place until the button receives its click.
-  for (const button of [expand, next]) {
+  for (const button of [expand, previous, next]) {
     button.addEventListener('mousedown', event => {
       if (event.button === 0 && document.activeElement === text) event.preventDefault();
     });
   }
-  tools.append(expand, next, location);
+  tools.append(expand, previous, next, location);
 }

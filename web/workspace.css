@@ -378,3 +378,6 @@ button[aria-busy=true]::before {content:"";display:inline-block;vertical-align:m
  button[aria-busy=true]::before {animation:submitting .8s linear infinite}
  #workspace textarea {transition:min-height .2s ease-out,box-shadow .16s}
 }
+.manuscript-tools button+button{background:transparent;border:1px solid var(--border);border-radius:9px}
+.manuscript-tools [role=status]:not(:empty){font-variant-numeric:tabular-nums;color:var(--brand)}
+@media(max-width:540px){.manuscript-tools button{min-height:44px;padding-inline:8px}.manuscript-tools>span:first-child:not(:empty){flex-basis:100%}}

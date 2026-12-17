@@ -23,3 +23,14 @@ assert.equal(revisionChanges('甲。丙。','甲。乙。丙。')[0].from,'');
 assert.equal(revisionChanges('甲。乙。丙。','甲。丙。')[0].to,'');
 assert.equal(revisionChanges('字。'.repeat(500),'字。'.repeat(500)+'末')[0].to,'末');
 assert.deepEqual(revisionChanges('风大。雨停。','风小。雨落。').map(({start,end,to})=>[start,end,to]),[[1,2,'小'],[4,5,'落']]);
+
+const longEssay=Array.from({length:900},(_,i)=>'第'+(i+1)+'天。');
+const newEssay=longEssay.slice();
+newEssay[850]='🌱发芽了。';
+newEssay.splice(15,0,'下了一场雨。');
+const original=longEssay.join('');
+const edits=revisionChanges(original,newEssay.join(''));
+assert.equal(edits.length,2);
+assert.equal(edits[0].to,'下了一场雨。');
+assert.equal(edits[1].to,'🌱发芽了');
+assert.equal(original.slice(edits[1].start,edits[1].end),'第851天');
