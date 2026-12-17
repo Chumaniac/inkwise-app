@@ -1,5 +1,5 @@
 import {HISTORY_KEY,parseHistory,createReview,readReviewFile} from './history.js';
-import {samples,rules,dimensions,codePointLength,detectLanguage} from './data.js';
+import {samples,rules,dimensions,codePointLength,detectLanguage,revisionChanges} from './data.js';
 const $=id=>document.getElementById(id);
 let draftChanged=false;
 let current='zh', report=null, confirmed=false, candidates=[], imageUrl=null, toastTimer=null;
@@ -8,6 +8,7 @@ function toast(message){$('toast').textContent=message;$('toast').hidden=false;c
 function setReviewPane(pane, focus=false){document.querySelector('.workspace').dataset.pane=pane;for(const key of ['paper','review'])$('pane-'+key).setAttribute('aria-pressed',String(key===pane));if(focus)$(pane==='paper'?'essay-heading':'report-heading').focus();}
 for(const key of ['paper','review'])$('pane-'+key).onclick=()=>setReviewPane(key,true);
 function updateCount(){
+  resetRevision();
   const text=$('essay').value;
   const count=codePointLength(text).toLocaleString()+' / 15,000 字符';
   const language=detectLanguage(text);
@@ -222,7 +223,7 @@ $('report').addEventListener('keydown',event=>{
   editField(index===dimensions.length-1?'teacher-comment':'score-'+(index+1));
 });
 document.addEventListener('keydown',event=>{
-  if(preview.open || !report || $('work-view').hidden || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Digit[1-5]$/.test(event.code))return;
+  if(revision.open || preview.open || !report || $('work-view').hidden || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Digit[1-5]$/.test(event.code))return;
   event.preventDefault();
   editField('score-'+(Number(event.code.slice(-1))-1));
 });
@@ -267,6 +268,79 @@ function downloadReport(){
   downloadJson({...draft,disclaimer,exportedAt:new Date().toISOString()},confirmed?'inkwise-demo-report.json':'inkwise-draft.json');
   if(!confirmed)toast('草稿已导出。下次点“打开评阅文件”继续批改。');
 }
+const revision=$('revision'), secondDraft=$('revision-text');
+let differences=[], position=0;
+function clearChanges(message=''){
+  differences=[];
+  position=0;
+  $('revision-result').textContent=message;
+  for(const id of ['revision-back','revision-forward','passages','find-sentence'])$(id).hidden=true;
+  for(const id of ['first-draft','next-draft'])$(id).replaceChildren();
+}
+function resetRevision(){
+  secondDraft.value='';
+  clearChanges();
+}
+$('compare-revision').onclick=()=>{
+  if(!$('essay').value.trim()){toast('请先填入作文原文。');$('essay').focus();return;}
+  $('revision-example').hidden=$('essay').value!==samples.zh.text;
+  revision.showModal();
+  if(!secondDraft.value)secondDraft.focus();
+};
+$('close-revision').onclick=()=>revision.close();
+$('clear-revision').onclick=()=>{resetRevision();secondDraft.focus();};
+secondDraft.oninput=()=>clearChanges();
+function showChange(index){
+  const change=differences[index];
+  if(!change)return;
+  position=index;
+  $('revision-result').textContent='第 '+(position+1)+' 处改动，共 '+differences.length+' 处';
+  for(const id of ['revision-back','revision-forward','passages','find-sentence'])$(id).hidden=false;
+  $('revision-back').disabled=index===0;
+  $('revision-forward').disabled=index===differences.length-1;
+  for(const [id,part,placeholder] of [['first-draft',change.from,'〔此处新增〕'],['next-draft',change.to,'〔已删除〕']]){
+    const node=$(id);
+    node.replaceChildren(change.prefix,el('mark',part||placeholder),change.suffix);
+    node.scrollTop=0;
+    const mark=node.querySelector('mark');
+    if(mark.getBoundingClientRect().top>node.getBoundingClientRect().bottom-32)
+      node.scrollTop=mark.getBoundingClientRect().top-node.getBoundingClientRect().top-32;
+  }
+}
+function compareDrafts(){
+  const text=secondDraft.value, original=$('essay').value;
+  if(!text.trim())return clearChanges('请先粘贴修改稿。');
+  if(codePointLength(text)>15000 || codePointLength(original)>15000)return clearChanges('每篇最多 15,000 字符，请精简后再对照。');
+  differences=revisionChanges(original,text);
+  if(!differences.length)return clearChanges('两稿文字相同。');
+  showChange(0);
+}
+$('run-comparison').onclick=compareDrafts;
+$('revision-example').onclick=()=>{
+  if(secondDraft.value&&!window.confirm('用示例替换对照框中的修改稿？'))return;
+  secondDraft.value=samples.zh.text.replace('叶尖已经发黄','叶尖卷成了淡黄的小钩子').replace('过了几天，叶子又抬起了头','星期一早读时，最底下那片叶子碰到了我的手背');
+  compareDrafts();
+};
+$('revision-back').onclick=()=>showChange(position-1);
+$('revision-forward').onclick=()=>showChange(position+1);
+$('find-sentence').onclick=()=>{
+  const {start,end}=differences[position];
+  revision.close();
+  const essay=$('essay');
+  essay.focus();
+  essay.setSelectionRange(start,end);
+  // Measure line wrapping in an off-screen copy without editing the original.
+  const copy=essay.cloneNode(false);
+  copy.removeAttribute('id');
+  copy.removeAttribute('name');
+  copy.className='measure-draft';
+  copy.tabIndex=-1;
+  copy.setAttribute('aria-hidden','true');
+  copy.value=essay.value.slice(0,start)+'\u200b';
+  essay.after(copy);
+  essay.scrollTop=Math.max(0,copy.scrollHeight-essay.clientHeight/2);
+  copy.remove();
+};
 const preview=$('review-preview');
 let pendingReview=null;
 $('open-review').onclick=()=>$('review-file').click();
@@ -351,7 +425,7 @@ $('sample').addEventListener('change',()=>{
 });$('essay').addEventListener('input',()=>{$('text-confirmed').checked=false;invalidate();updateCount();});$('essay-title').addEventListener('input',invalidate);$('policy').addEventListener('change',()=>{$('rubric-label').textContent='请确认评分标准';invalidate();});$('text-confirmed').addEventListener('change',()=>{if(!$('text-confirmed').checked)invalidate();});$('grade').addEventListener('click',()=>makeReport());
 $('reset').addEventListener('click',()=>{if((draftChanged||imageUrl||candidates.length)&&!window.confirm('重置当前的修改和待审核案例？已保存的报告会保留。'))return;current='zh';$('sample').value='zh';candidates=[];loadSample();renderKnowledge();toast('已重置。已保存的报告还在。');});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{const view=button.dataset.view;document.querySelectorAll('.view').forEach(node=>node.hidden=node.id!==`${view}-view`);document.querySelectorAll('[data-view]').forEach(node=>{node.classList.toggle('active',node===button);if(node===button)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});}));
-document.addEventListener('keydown',e=>{if(preview.open||e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key!=='Enter'||$('work-view').hidden)return;
+document.addEventListener('keydown',e=>{if(revision.open||preview.open||e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key!=='Enter'||$('work-view').hidden)return;
   e.preventDefault();
   if(report&&$('report').contains(e.target)){approveReport();return;}
   if(report&&draftChanged){continueReview();return;}

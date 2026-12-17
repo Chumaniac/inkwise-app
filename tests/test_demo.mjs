@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {analyzeInput, codePointLength, samples} from '../demo/dist/data.js';
+import {analyzeInput, codePointLength, samples, revisionChanges} from '../demo/dist/data.js';
 assert.equal(codePointLength('😀中a'),3);
 for(const value of ['\uD800', '\uDC00', '中\uD800😀\uDC00a', 'e\u0301', '👨‍👩‍👧‍👦', '😀'.repeat(15000)])
   assert.equal(codePointLength(value),Array.from(value).length);
@@ -12,3 +12,13 @@ for(const sample of Object.values(samples)){
   if(sample.scores)assert.ok(sample.scores.every((v,i)=>v>=0&&v<=sample.weights[i]));
 }
 console.log('PASS: demo input boundaries, Unicode counts, sample citations and score ranges');
+
+assert.deepEqual(revisionChanges('原文','原文'),[]);
+const essay='温暖。🪴开花了。下雨了。回家。';
+const changes=revisionChanges(essay,'温暖。🌸开花了。下雨了。回学校。');
+assert.equal(changes.length,2);
+assert.deepEqual(changes.map(x=>essay.slice(x.start,x.end)),['🪴','家']);
+assert.deepEqual(changes.map(x=>x.to),['🌸','学校']);
+assert.equal(revisionChanges('甲。丙。','甲。乙。丙。')[0].from,'');
+assert.equal(revisionChanges('甲。乙。丙。','甲。丙。')[0].to,'');
+assert.equal(revisionChanges('字。'.repeat(500),'字。'.repeat(500)+'末')[0].to,'末');

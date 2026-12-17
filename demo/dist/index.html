@@ -26,6 +26,25 @@
         <div class="pagehead"><img class="folio" src="assets/book.webp" width="110" height="88" alt=""><div><h1>作文评阅</h1><p>粘贴作文开始打分，或打开草稿接着批改。</p></div><a href="#saved" class="saved-link">示例记录</a><button id="open-review" type="button" class="button secondary" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开评阅文件</button></div>
         <input id="review-file" type="file" accept=".json,application/json" aria-label="选择墨评网页导出的 JSON 草稿或报告" hidden>
         <p id="file-error" class="error" role="alert"></p>
+        <dialog id="revision" aria-labelledby="revision-title">
+          <header><h2 id="revision-title">对照两稿</h2><button type="button" class="button secondary" id="close-revision">关闭</button></header>
+          <p id="revision-note">把修改稿粘贴到下方。原文、评分和评语都会保留。修改稿只在当前页面显示，不随报告保存。</p>
+          <label for="revision-text">修改稿</label>
+          <textarea id="revision-text" rows="4" spellcheck="false" autocomplete="off" placeholder="粘贴修改后的作文，最多 15,000 字符" aria-describedby="revision-note"></textarea>
+          <div class="revision-actions">
+            <button type="button" class="button primary" id="run-comparison">查看改动</button>
+            <button type="button" class="button secondary" id="revision-example">看看修改示例</button>
+            <button type="button" class="button secondary" id="clear-revision">清空修改稿</button>
+          </div>
+          <div class="revision-actions"><strong id="revision-result" role="status"></strong>
+            <button class="button secondary" id="revision-back" hidden>上一处</button><button class="button secondary" id="revision-forward" hidden>下一处</button>
+          </div>
+          <div id="passages" hidden>
+            <section><h3>原文</h3><p id="first-draft"></p></section>
+            <section><h3>修改稿</h3><p id="next-draft"></p></section>
+          </div>
+          <button type="button" id="find-sentence" class="button secondary" hidden>回到原文定位</button>
+        </dialog>
         <dialog id="review-preview" aria-labelledby="preview-title" aria-describedby="preview-meta preview-note">
           <h2 id="preview-title"></h2>
           <p id="preview-meta"></p>
@@ -43,7 +62,7 @@
         </div>
         <nav class="review-stage-nav" aria-label="评阅工作区"><button type="button" id="pane-paper" aria-pressed="true" aria-controls="paper-panel">核对原文</button><button type="button" id="pane-review" aria-pressed="false" aria-controls="review-panel">评分与评语</button></nav><div class="workspace" data-pane="paper">
           <section id="paper-panel" class="paper panel" aria-labelledby="essay-heading">
-            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
+            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span><button type="button" id="compare-revision" class="button secondary" aria-haspopup="dialog">对照两稿</button><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
             <div class="paper-meta"><label for="essay-title">作文题目</label><input id="essay-title" maxlength="100" value="一次小小的改变" name="essay-title" autocomplete="off"></div>
             <label for="essay" class="sr-only">作文正文，最多一万五千字符</label><textarea id="essay" autocorrect="off" autocapitalize="off" spellcheck="false" name="essay" autocomplete="off"></textarea>
             <div class="paperfoot"><span id="char-count"></span><span id="language-label"></span></div>
