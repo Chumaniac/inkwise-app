@@ -167,7 +167,8 @@ footer { color: var(--text-secondary); }
 .revision-copy span[data-current]:empty::after { content:"▏"; color:var(--mark) }
 #revision-feedback details { padding:12px 0; border-bottom:1px solid var(--border) }
 #revision-panel textarea { width:100% }
-@media(max-width:700px){.revision-columns{grid-template-columns:1fr;gap:8px}.revision-copy{max-height:24vh;padding:8px}.revision-jump { gap:8px }}
+@media(max-width:700px){.revision-columns{grid-template-columns:1fr;gap:8px}.revision-copy{max-height:24vh;padding:8px}.revision-jump { gap:8px;display:grid;grid-template-columns:minmax(0,1fr) auto }.revision-jump strong{grid-column:1/-1}.revision-jump select{width:100%}}
+@media(max-width:460px){.revision-jump{grid-template-columns:minmax(0,1fr)}.revision-jump button{flex:1}}
 .reassessment-comparison { overflow-x: auto; max-width: 100%; }
 .reassessment-comparison table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .reassessment-comparison th,.reassessment-comparison td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid #ccd4da; }
