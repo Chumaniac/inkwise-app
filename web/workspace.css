@@ -386,3 +386,5 @@ button[aria-busy=true]::before {content:"";display:inline-block;vertical-align:m
 .manuscript-tools button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 .manuscript-tools [role=status] {font-variant-numeric:tabular-nums}
 @media(hover:hover){.manuscript-tools button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}}
+
+.revision-jump input { width:7em; min-height:40px; font-variant-numeric:tabular-nums }

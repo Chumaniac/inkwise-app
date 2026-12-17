@@ -48,3 +48,10 @@ for (const [a,b] of [[base,updated],[updated,base]]) {
   const restored=changes.reduceRight((text,change)=>text.slice(0,change.start)+change.to+text.slice(change.end),source);
   assert.equal(restored,target);
 }
+
+for(const [left,right] of [[base.join(''),updated.join('')],[updated.join(''),base.join('')],['甲。春。甲。','🌱。甲。春。雪。']]){
+  for(const entry of revisionChanges(left,right)){
+    assert.equal(right.slice(entry.targetStart,entry.targetEnd),entry.to);
+    assert.equal(left.slice(entry.start,entry.end),entry.from);
+  }
+}

@@ -1033,6 +1033,8 @@ function resetMarks(){
   revisionMarks=[];changeAt=-1;
   $('change-picker').replaceChildren();
   $('change-count').textContent='';
+  $('change-number').value='';
+  $('change-number').hidden=true;
 }
 function reviewChange(index){
   const pair=revisionMarks[index];
@@ -1040,9 +1042,13 @@ function reviewChange(index){
   for(const mark of revisionMarks[changeAt]||[])delete mark.dataset.current;
   changeAt=index;
   $('change-picker').value=String(index);
+  $('change-number').value=String(index+1);
+  const active=document.activeElement;
   $('change-count').textContent='第 '+(index+1)+' 处，共 '+revisionMarks.length+' 处';
   $('change-prev').disabled=index===0;
   $('change-next').disabled=index===revisionMarks.length-1;
+  if(active===$('change-prev') && index===0)$('change-next').focus();
+  if(active===$('change-next') && index===revisionMarks.length-1)$('change-prev').focus();
   for(const mark of pair){
     mark.dataset.current='true';
     if(!$('revision-diff').open)continue;
@@ -1054,11 +1060,30 @@ $('change-picker').addEventListener('change',()=>reviewChange(Number($('change-p
 $('change-prev').addEventListener('click',()=>reviewChange(changeAt-1));
 $('change-next').addEventListener('click',()=>reviewChange(changeAt+1));
 $('revision-diff').addEventListener('toggle',()=>reviewChange(changeAt));
+function jumpToChange(){
+  const input=$('change-number');
+  const index=Number(input.value)-1;
+  if(!Number.isInteger(index)||!revisionMarks[index]){
+    input.value=String(changeAt+1);
+    $('change-count').textContent='请输入 1 到 '+revisionMarks.length+' 之间的整数';
+    return;
+  }
+  reviewChange(index);
+}
+$('change-number').addEventListener('change',jumpToChange);
+$('revision-diff').addEventListener('keydown',event=>{
+  if(event.isComposing||event.altKey||event.metaKey||event.ctrlKey||!revisionMarks.length)return;
+  if(event.key==='Enter' && event.target===$('change-number')){event.preventDefault();jumpToChange();return;}
+  if(event.key!=='F7')return;
+  event.preventDefault();
+  reviewChange(changeAt+(event.shiftKey?-1:1));
+});
 function renderPassages(parts){
   resetMarks();
   const before=$('revision-before'),after=$('revision-after'),picker=$('change-picker');
   before.replaceChildren();after.replaceChildren();
   before.scrollTop=after.scrollTop=0;
+  const longList=parts.reduce((n,part)=>n+Number(part.kind!=='equal'),0)>80;
   for(const part of parts){
     if(part.kind==='equal'){
       before.append(node('span',part.before));after.append(node('span',part.after));continue;
@@ -1066,13 +1091,17 @@ function renderPassages(parts){
     const left=node(part.before?'del':'span',part.before,'revision-removed');
     const right=node(part.after?'ins':'span',part.after,'revision-added');
     before.append(left);after.append(right);
+    revisionMarks.push([left,right]);
+    if(longList)continue;
     const label=part.kind==='insert'?'新增':part.kind==='delete'?'删去':'改写';
     const preview=Array.from((part.after||part.before).trim()).slice(0,24).join('');
-    const choice=node('option',(revisionMarks.length+1)+' · '+label+' '+(preview||'空白字符'));
-    choice.value=String(revisionMarks.length);picker.append(choice);
-    revisionMarks.push([left,right]);
+    const choice=node('option',revisionMarks.length+' · '+label+' '+(preview||'空白字符'));
+    choice.value=String(revisionMarks.length-1);picker.append(choice);
   }
-  picker.hidden=$('change-prev').hidden=$('change-next').hidden=!revisionMarks.length;
+  picker.hidden=longList||revisionMarks.length<2;
+  $('change-number').hidden=!longList;
+  $('change-number').max=String(revisionMarks.length);
+  $('change-prev').hidden=$('change-next').hidden=!revisionMarks.length;
   if(revisionMarks.length)reviewChange(0);
   else $('change-count').textContent='两稿文字相同';
 }

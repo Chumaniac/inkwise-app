@@ -934,3 +934,20 @@ console.log('PASS: duplicate reads share one page and stale or timed-out polls c
   assert.equal(paper.selectionStart,15000);
   assert.equal(app.element('new-text-tools').children.at(-1).textContent,'第 15001 处，共 15001 处');
 }
+
+{
+  const app=workspace(async()=>response({}));
+  app.run("renderPassages(Array.from({length:1200},(_,i)=>({kind:'replace',before:String(i),after:'新'+i})))");
+  assert.equal(app.element('change-picker').children.length,0,'large drafts use direct navigation');
+  assert.equal(app.element('change-number').hidden,false);
+  app.element('change-number').value='1200';
+  app.element('change-number').listeners.change();
+  assert.equal(app.element('revision-after').children[1199].dataset.current,'true');
+  app.element('change-number').value='0';
+  app.element('change-number').listeners.change();
+  assert.equal(app.element('change-number').value,'1200');
+  app.element('revision-diff').listeners.keydown({key:'F7',shiftKey:true,preventDefault(){}});
+  assert.equal(app.element('change-number').value,'1199');
+  app.run('clearRevisions()');
+  assert.equal(app.run('revisionMarks.length'),0);
+}
