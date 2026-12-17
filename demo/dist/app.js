@@ -42,7 +42,51 @@ function continueReview(){
   editField(next===-1?'teacher-comment':'score-'+next);
 }
 $('edit-review').onclick=()=>report.mode==='manual-review'?continueReview():editField('score-0');
+function editOriginal() {
+  $('marked-paper').hidden=true;
+  $('edit-original').hidden=true;
+  $('marked-paper').replaceChildren();
+}
+$('edit-original').onclick=()=>$('essay').focus();
+$('essay').addEventListener('focus',editOriginal);
+function showAnnotations() {
+  const paper=$('marked-paper');
+  editOriginal();
+  if(!report || report.text!==$('essay').value || !report.feedback.length) return;
+  const text=report.text;
+  const items=report.feedback.map((note,i)=>({note,i,at:text.indexOf(note.quote)}))
+    .filter(({note,at})=>note.quote&&at>=0&&text.indexOf(note.quote,at+1)===-1)
+    .sort((a,b)=>a.at-b.at);
+  let end=0;
+  for(const {note,i,at} of items){
+    if(at<end)continue;
+    const tag=el('button',note.quote,'ink-mark '+note.type);
+    tag.type='button';
+    tag.setAttribute('aria-expanded','false');
+    tag.append(el('sup',String(i+1)));
+    const comment=el('span',undefined,'margin-comment');
+    comment.id='margin-'+i;
+    tag.setAttribute('aria-controls',comment.id);
+    comment.append(el('strong',note.title),document.createTextNode(note.body));
+    comment.hidden=true;
+    tag.onclick=()=>{
+      const open=comment.hidden;
+      for(const other of paper.querySelectorAll('.margin-comment'))other.hidden=true;
+      for(const other of paper.querySelectorAll('.ink-mark'))other.setAttribute('aria-expanded','false');
+      tag.setAttribute('aria-expanded',String(open));
+      comment.hidden=!open;
+      if(open)comment.scrollIntoView({block:'nearest'});
+    };
+    paper.append(text.slice(end,at),tag,comment);
+    end=at+note.quote.length;
+  }
+  if(!end)return;
+  paper.append(text.slice(end));
+  paper.hidden=false;
+  $('edit-original').hidden=false;
+}
 function invalidate(){
+  editOriginal();
   $('edit-review').hidden=true;
   $('save-demo-report').hidden=true;
   $('grade-label').textContent='开始评阅';
@@ -95,12 +139,15 @@ function renderReport(initialScores=report.scores){
   const summary=el('div');
   summary.append(el('h3',report.summary),el('p',example?'示例分数，以教师确认为准':`${report.stats.length} 字符 · ${report.stats.paragraphs} 段 · 教师评分`));
   hero.append(circle,summary);root.append(hero);
+  const breakdown=el('details',undefined,'breakdown');
+  breakdown.append(el('summary','各项得分'));
+  root.append(breakdown);
   dimensions.forEach((name,i)=>{const row=el('button',undefined,'dimension'),bar=el('div',undefined,'bar');
     row.type='button';
     row.addEventListener('click',()=>editField('score-'+i));
     // A native progress element avoids dynamic CSS and honors the strict CSP.
     const meter=document.createElement('progress');meter.max=report.weights[i];meter.setAttribute('aria-label',name);bar.replaceChildren(meter);
-    row.append(el('span',name),bar,el('b'));root.append(row);
+    row.append(el('span',name),bar,el('b'));breakdown.append(row);
   });
   const tabs=el('div',undefined,'report-tabs'),body=el('div');
   ['作文点评','评分标准','确认记录'].forEach((name,i)=>{const b=el('button',name,`report-tab${i===0?' active':''}`);b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{for(const child of tabs.children){child.classList.remove('active');child.setAttribute('aria-pressed','false');}b.classList.add('active');b.setAttribute('aria-pressed','true');renderDetail(i,body);});tabs.append(b);});root.append(tabs,body);renderDetail(0,body);
@@ -131,6 +178,7 @@ function renderReport(initialScores=report.scores){
   student.id='student-copy';
   student.addEventListener('click',downloadStudentCopy);
   root.append(student);
+  showAnnotations();
   refreshRubric();
 }
 function renderDetail(index,root){
@@ -143,7 +191,7 @@ function renderDetail(index,root){
       updateStudentNote();
       return;
     }
-    for(const f of report.feedback){const card=el('article',undefined,'feedback'),head=el('h3');head.append(el('span',f.type==='strength'?'亮点':'下一步',`label ${f.type==='improve'?'improve':''}`),el('span',f.title));card.append(head,el('blockquote',`“${f.quote}”`),el('p',f.body),el('small',rules.find(rule=>rule.id===f.rule)?.title || '评分参考'));
+    for(const [noteIndex,f] of report.feedback.entries()){const card=el('article',undefined,'feedback'),head=el('h3');head.append(el('span',f.type==='strength'?'亮点':'下一步',`label ${f.type==='improve'?'improve':''}`),el('span',String(noteIndex+1)+'　'+f.title));card.append(head,el('blockquote',`“${f.quote}”`),el('p',f.body),el('small',rules.find(rule=>rule.id===f.rule)?.title || '评分参考'));
       const original=report.text, start=original.indexOf(f.quote);
       if(f.quote && start>=0 && original.indexOf(f.quote,start+1)<0){
         const jump=el('button','定位原文','button secondary');

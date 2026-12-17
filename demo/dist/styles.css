@@ -497,3 +497,79 @@ body:has(#work-view:not([hidden])) .shell{width:100%;max-width:1584px;margin:aut
 #reader-body{white-space:pre-wrap;margin:0;color:var(--text-primary);font:19px/2.05 "Iowan Old Style","Songti SC",serif}
 #reader.larger #reader-body{font-size:24px}
 #read-paper{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+
+:where(button, [role=button], .button, .action) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms, border-color 160ms, color 160ms, opacity 200ms, scale 200ms;
+}
+:is(button, [role=button], .button, .action):not(:disabled, [aria-disabled=true]):active { scale: .98; }
+:is(button, [role=button], .button, .action):is(:disabled, [aria-disabled=true]) { opacity: .4; cursor: not-allowed; }
+:is(button, [role=button], .button, a, input, textarea, select, summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, currentColor 40%, transparent);
+  outline-offset: 3px;
+}
+:is(button, .button, .action) > svg { pointer-events: none; flex-shrink: 0; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes enter-content { from { opacity: .45; translate: 0 4px; } }
+  :is(dialog[open],.margin-comment,details[open] > .dimension,#stage-report-panel,#stage-source-panel,#revision-panel):not([hidden]) { animation: enter-content 180ms ease-out; }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(button, [role=button], .button, .action) { transition: none; }
+  :is(button, [role=button], .button, .action):not(:disabled, [aria-disabled=true]):active { scale: 1; }
+}
+
+body :is(.button, button.primary, #login-form button, .job-stage-nav button) {border-radius:12px;min-height:44px;font-size:14px;font-weight:600;box-shadow:0 1px 2px rgb(30 24 16 / .05)}
+body :is(.button.primary,button.primary,#login-form button[type=submit]) {background:var(--text-primary);border-color:transparent;color:var(--surface-card)}
+body :is(.button.primary, button.primary, #login-form button[type=submit]):not(:disabled):hover {background:var(--brand-hover);color:var(--brand-foreground)}
+body :is(input:not([type=radio],[type=checkbox]),select,textarea){border-radius:10px}
+body :is(button,summary):focus-visible{outline-color:var(--focus)}
+#work-view .marking-desk{display:block;max-width:1312px;margin:auto}
+#work-view .lesson {position:static;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+#work-view .lesson h1{margin:0 auto 0 0;font-weight:600}
+#work-view .lesson .toolbar {display:flex;align-items:center;gap:18px;padding:0;flex-wrap:wrap}
+#work-view .lesson .toolbar label,.lesson .rubric-chip small{font-size:12px;margin:0}
+#work-view .lesson .toolbar select {min-height:38px;padding:6px 10px}
+#work-view .workspace {grid-template-columns:minmax(0,1.95fr) minmax(310px,1fr);gap:clamp(20px,3.8vw,52px)}
+#work-view #paper-panel {border:0;border-radius:3px;background:var(--surface-card);box-shadow:0 4px 20px rgb(63 46 25 / .06)}
+#paper-panel .paper-meta {padding:36px 8% 30px;position:relative}
+#paper-panel #essay-title {text-align:left;max-width:80%;font-size:clamp(30px,3vw,44px)}
+.sprig {display:none;position:absolute;right:6%;top:10px;width:17%;max-width:118px;pointer-events:none}
+#work-view:has(#sample option[value=zh]:checked) .sprig {display:block}
+.paper-writing {position:relative}
+#marked-paper {padding:16px 8% 24px;white-space:pre-wrap;overflow-wrap:anywhere;font:20px/2 "Songti SC","Noto Serif CJK SC",Georgia,serif;color:var(--text-primary);text-align:justify;letter-spacing:.02em}
+#marked-paper:not([hidden])~#essay:not(:focus) {position:absolute;inset:0;z-index:-1;opacity:0;height:100%}
+#paper-panel #essay{padding:12px 4%;font-size:19px;line-height:2}
+#marked-paper .ink-mark {display:inline;text-align:inherit;white-space:normal;font:inherit;letter-spacing:inherit;min-height:0;max-width:100%;color:inherit;border:none;border-bottom:1.5px solid var(--ink-color);border-radius:0;background:none;padding:0;cursor:pointer;--ink-color:var(--brand)}
+#marked-paper .ink-mark.strength{--ink-color:#698870}
+#marked-paper .ink-mark:is([aria-expanded=true],:hover){background:color-mix(in srgb,var(--ink-color) 15%,transparent)}
+.ink-mark sup{font:italic 14px Georgia;color:var(--ink-color);margin-inline:3px}
+.margin-comment:not([hidden]) {display:block;font:16px/1.9 var(--font-sans);text-align:left;border-radius:6px;background:var(--surface-muted);margin:14px 0;padding:16px}
+.margin-comment strong{display:block;color:var(--brand)}
+#work-view #review-panel{background:transparent;box-shadow:none;border:none;padding:0}
+#review-panel .scorehero{background:none;border:0;gap:18px;padding:16px 0}
+#review-panel .scorecircle {display:flex;flex-direction:column;justify-content:center;min-width:72px;height:auto;background:transparent;border:0}
+#review-panel .scorecircle svg{display:none}
+#review-panel .scorecircle strong{font:italic 40px Georgia;color:var(--brand)}
+#review-panel .scorecircle small{font-size:12px;white-space:nowrap}
+.breakdown{margin:0 0 18px}.breakdown summary{font-size:14px;color:var(--text-secondary);padding:8px 0;cursor:pointer}
+#report .feedback{border:none;box-shadow:none;border-radius:6px;padding:18px;background:var(--surface-card);margin-bottom:16px}
+#report .feedback blockquote{font:17px/1.7 "Songti SC",serif;border:0;padding:0;color:var(--brand)}
+@media(max-width:850px){
+ #work-view .lesson .toolbar{display:grid;gap:8px;width:100%}
+ #work-view .lesson{gap:8px;margin-bottom:12px}
+ #work-view .lesson .rubric-chip {display:none}
+ #marked-paper {font-size:18px;padding:14px 6%}
+ #paper-panel #essay-title{font-size:clamp(21px,6vw,29px);max-width:86%}
+ #paper-panel .paper-meta{padding:26px 6% 10px}
+ .sprig{top:14px;right:3%;width:16%}
+ #work-view #review-panel{padding:14px}
+}
+#report .scorecircle::before { display:none }
+.margin-comment { scroll-margin-block:100px }
+#marked-paper .ink-mark{box-shadow:none}
+@media(max-width:850px){
+  #work-view .review-stage-nav{position:sticky;inset:0 0 auto;z-index:3;padding:6px 0;margin-bottom:10px;border:0;background:var(--surface-app)}
+  #work-view .review-stage-nav button {min-height:42px;border:0;border-radius:10px}
+  #work-view .review-stage-nav button[aria-pressed=true]{background:var(--surface-card);box-shadow:0 1px 3px rgb(24 22 18 / .09)}
+}

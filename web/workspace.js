@@ -1260,3 +1260,29 @@ function guideQueue(){showQueue(true);$('job-search').focus();$('job-search').sc
 $('guide-queue').onclick=guideQueue;
 $('guide-create').onclick=()=>$('new-job').click();
 for(const [id,stage] of [['guide-source','source'],['guide-report','report']])$(id).onclick=()=>{if(job)setJobStage(stage);else{notify('请先从班级列表打开作业，或新建一份作文任务。');guideQueue();}};
+// Keep the character count beside the actual manuscript. Never save a second copy.
+for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
+  const text = document.getElementById(id);
+  if (!text) continue;
+  const tools = document.createElement('div');
+  tools.className = 'manuscript-tools';
+  const count = document.createElement('span');
+  const expand = document.createElement('button');
+  expand.type = 'button';
+  expand.setAttribute('aria-controls', id);
+  expand.setAttribute('aria-expanded', 'false');
+  expand.textContent = '放大稿纸';
+  expand.onclick = () => {
+    const large = text.classList.toggle('expanded-paper');
+    expand.setAttribute('aria-expanded', String(large));
+    expand.textContent = large ? '还原稿纸' : '放大稿纸';
+    text.focus({preventScroll:true});
+    text.scrollIntoView({block:'center'});
+  };
+  const update = () => { count.textContent = text.value ? Array.from(text.value).length.toLocaleString() + ' 字符' : ''; };
+  text.addEventListener('input', update);
+  text.addEventListener('focus', update);
+  text.addEventListener('blur', () => { count.textContent = ''; });
+  tools.append(count, expand);
+  (text.closest('label') || text).after(tools);
+}

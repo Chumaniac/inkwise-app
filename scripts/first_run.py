@@ -26,6 +26,25 @@ details{padding:12px 16px;background:var(--soft);border-radius:9px}
 summary{cursor:pointer;font-weight:550;color:var(--accent)}
 pre{padding:8px 0}#copy{font-size:14px;min-height:40px;padding:8px 14px}
 #retry{margin-top:16px}#status,main>p:last-child{font-size:13px}#status{margin-bottom:0}
+:where(button, [role=button], .button, .action) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms, border-color 160ms, color 160ms, opacity 200ms, scale 200ms;
+}
+:is(button, [role=button], .button, .action):not(:disabled, [aria-disabled=true]):active { scale: .98; }
+:is(button, [role=button], .button, .action):is(:disabled, [aria-disabled=true]) { opacity: .4; cursor: not-allowed; }
+:is(button, [role=button], .button, a, input, textarea, select, summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, currentColor 40%, transparent);
+  outline-offset: 3px;
+}
+:is(button, .button, .action) > svg { pointer-events: none; flex-shrink: 0; }
+@media (prefers-reduced-motion:reduce) {
+  :is(button, [role=button], .button, .action) { transition: none; }
+  :is(button, [role=button], .button, .action):not(:disabled, [aria-disabled=true]):active { scale: 1; }
+}
+button,#retry { border-radius:12px; min-height:44px; font-weight:600; box-shadow:0 1px 2px rgb(0 0 0 / .05) }
+#retry {background:var(--ink);color:var(--card)}
+#retry:not(:disabled):hover {opacity:.88}
 </style>
 <a href="#main" class="skip">跳到主要内容</a><main id="main"><small>墨评 · 教师工作台</small><h1>准备评分服务</h1><p>本机评分服务尚未就绪。现有作业和报告会保留。</p>
 <article><h2>首次使用</h2><ol><li>从 <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama 官网</a>安装并打开本机服务。选择本地模型，无需云端密钥。</li><li>打开「终端」，按下面的说明安装评分模型。下载需要网络和磁盘空间，已安装时可直接重新检查。</li></ol><pre>ollama pull deepseek-r1:7b
