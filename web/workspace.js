@@ -1263,10 +1263,17 @@ for(const [id,stage] of [['guide-source','source'],['guide-report','report']])$(
 // Keep the character count beside the actual manuscript. Never save a second copy.
 for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
   const text = document.getElementById(id);
-  if (!text) continue;
-  const tools = document.createElement('div');
-  tools.className = 'manuscript-tools';
-  const count = document.createElement('span');
+  const tools = document.getElementById(id + '-tools');
+  if (!text || !tools) continue;
+  // The review and revision panels already display the validated character count.
+  if (id === 'new-text') {
+    const count = document.createElement('span');
+    const update = () => { count.textContent = text.value ? Array.from(text.value).length.toLocaleString() + ' 字符' : ''; };
+    text.addEventListener('input', update);
+    text.addEventListener('focus', update);
+    text.addEventListener('blur', () => { count.textContent = ''; });
+    tools.append(count);
+  }
   const expand = document.createElement('button');
   expand.type = 'button';
   expand.setAttribute('aria-controls', id);
@@ -1279,10 +1286,5 @@ for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
     text.focus({preventScroll:true});
     text.scrollIntoView({block:'center'});
   };
-  const update = () => { count.textContent = text.value ? Array.from(text.value).length.toLocaleString() + ' 字符' : ''; };
-  text.addEventListener('input', update);
-  text.addEventListener('focus', update);
-  text.addEventListener('blur', () => { count.textContent = ''; });
-  tools.append(count, expand);
-  (text.closest('label') || text).after(tools);
+  tools.append(expand);
 }

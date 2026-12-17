@@ -541,7 +541,7 @@ body :is(button,summary):focus-visible{outline-color:var(--focus)}
 #marked-paper:not([hidden])~#essay:not(:focus) {position:absolute;inset:0;z-index:-1;opacity:0;height:100%}
 #paper-panel #essay{padding:12px 4%;font-size:19px;line-height:2}
 #marked-paper .ink-mark {display:inline;text-align:inherit;white-space:normal;font:inherit;letter-spacing:inherit;min-height:0;max-width:100%;color:inherit;border:none;border-bottom:1.5px solid var(--ink-color);border-radius:0;background:none;padding:0;cursor:pointer;--ink-color:var(--brand)}
-#marked-paper .ink-mark.strength{--ink-color:#698870}
+#marked-paper .ink-mark.strength{--ink-color:var(--success)}
 #marked-paper .ink-mark:is([aria-expanded=true],:hover){background:color-mix(in srgb,var(--ink-color) 15%,transparent)}
 .ink-mark sup{font:italic 14px Georgia;color:var(--ink-color);margin-inline:3px}
 .margin-comment:not([hidden]) {display:block;font:16px/1.9 var(--font-sans);text-align:left;border-radius:6px;background:var(--surface-muted);margin:14px 0;padding:16px}
