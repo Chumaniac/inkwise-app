@@ -414,8 +414,14 @@ function showChange(index){
   $('jump-change').value=String(index+1);
   $('revision-result').textContent='第 '+(position+1)+' 处改动，共 '+differences.length+' 处';
   for(const id of ['revision-back','revision-forward','passages','find-sentence'])$(id).hidden=false;
-  $('revision-back').disabled=index===0;
-  $('revision-forward').disabled=index===differences.length-1;
+  const active=document.activeElement;
+  const back=$('revision-back'),forward=$('revision-forward');
+  back.disabled=index===0;
+  forward.disabled=index===differences.length-1;
+  // Disabling the focused arrow may otherwise send the next F7 outside the dialog.
+  if((active===back||active===forward)&&active.disabled){
+    (back.disabled ? forward.disabled ? $('find-sentence') : forward : back).focus({preventScroll:true});
+  }
   for(const [id,part,placeholder] of [['first-draft',change.from,'〔此处新增〕'],['next-draft',change.to,'〔已删除〕']]){
     const node=$(id);
     node.replaceChildren(change.prefix,el('mark',part||placeholder),change.suffix);
