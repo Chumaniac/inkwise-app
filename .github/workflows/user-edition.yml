@@ -47,7 +47,7 @@ jobs:
       - name: Check the trial page and workspace scripts
         run: for file in tests/test_demo.mjs tests/test_demo_history.mjs tests/test_demo_theme.mjs tests/test_workspace.mjs; do node "$file"; done
   native:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
