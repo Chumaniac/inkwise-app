@@ -20,7 +20,10 @@
 <p id="revision-status" role="status"></p><div id="revision-list" class="actions"></div>
 <form id="revision-form" hidden><h3 id="revision-title"></h3><p id="revision-binding" class="hint"></p>
 <label for="revision-text">修订稿正文</label><textarea id="revision-text" rows="7" maxlength="30000" autocomplete="off" autocorrect="off" autocapitalize="off" required></textarea><p id="revision-length" class="hint"></p>
-<details id="revision-diff"><summary>查看已保存的文本差异</summary><div class="revision-columns"><section><h4>首稿</h4><div id="revision-before" class="revision-copy" tabindex="0" aria-label="首稿差异"></div></section><section><h4>修订稿</h4><div id="revision-after" class="revision-copy" tabindex="0" aria-label="修订稿差异"></div></section></div></details>
+<details id="revision-diff"><summary>逐处对照已保存的两稿</summary>
+<div class="revision-jump"><strong id="change-count" role="status"></strong>
+<select id="change-picker" aria-label="跳到指定改动"></select>
+<div><button type="button" id="change-prev">上一处</button><button type="button" id="change-next">下一处</button></div></div><div class="revision-columns"><section><h4>首稿</h4><div id="revision-before" class="revision-copy" tabindex="0" aria-label="首稿差异"></div></section><section><h4>修订稿</h4><div id="revision-after" class="revision-copy" tabindex="0" aria-label="修订稿差异"></div></section></div></details>
 <h4>原意见核对</h4><div id="revision-feedback"></div><label for="revision-note">本次修改说明</label><textarea id="revision-note" maxlength="1000" rows="2" autocomplete="off"></textarea>
 <div class="actions"><button id="revision-save" type="submit">保存修订稿</button><button id="revision-reload" type="button">重新读取已保存稿</button></div></form>
 <div id="revision-confirmation" hidden><label class="check"><input id="revision-reviewed" type="checkbox">已对照首稿检查文字和原意见</label><button id="revision-confirm" type="button" disabled>确认修改记录</button></div>

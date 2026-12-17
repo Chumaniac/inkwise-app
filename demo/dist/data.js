@@ -51,7 +51,14 @@ export function revisionChanges(original, revision) {
       if(j===b.length || (i<a.length && lengths[i+1][j]>=lengths[i][j+1]))offset+=a[i++].length;
       else j++;
     }
-    changes.push(passage(a.slice(first,i).join(''),b.slice(second,j).join(''),start,offset));
+    if(i-first===j-second && i-first>1) {
+      let cursor=start;
+      for(let n=first;n<i;n++){
+        const end=cursor+a[n].length;
+        if(a[n]!==b[second+n-first])changes.push(passage(a[n],b[second+n-first],cursor,end));
+        cursor=end;
+      }
+    }else changes.push(passage(a.slice(first,i).join(''),b.slice(second,j).join(''),start,offset));
   }
   return changes;
 }

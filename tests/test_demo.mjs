@@ -22,3 +22,4 @@ assert.deepEqual(changes.map(x=>x.to),['🌸','学校']);
 assert.equal(revisionChanges('甲。丙。','甲。乙。丙。')[0].from,'');
 assert.equal(revisionChanges('甲。乙。丙。','甲。丙。')[0].to,'');
 assert.equal(revisionChanges('字。'.repeat(500),'字。'.repeat(500)+'末')[0].to,'末');
+assert.deepEqual(revisionChanges('风大。雨停。','风小。雨落。').map(({start,end,to})=>[start,end,to]),[[1,2,'小'],[4,5,'落']]);

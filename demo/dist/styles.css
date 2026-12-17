@@ -475,3 +475,5 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
   #paper-panel .panelhead #paper-kind{margin-left:0}
   #paper-panel .panelhead #reset svg{display:none}
 }
+#revision #change-picker { flex:1 1 216px; min-width:0; max-width:100%; min-height:44px; width:auto; padding:8px 12px; text-overflow:ellipsis; border:1px solid var(--border); color:var(--text-primary); background:var(--surface-card); border-radius:8px }
+#revision-result { font-variant-numeric:tabular-nums }

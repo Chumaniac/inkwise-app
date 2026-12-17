@@ -134,3 +134,10 @@ def test_text_diff_is_bounded_and_reconstructs_exact_unicode(before,after):
     assert len(value['parts'])<=512
     assert ''.join(part['before']for part in value['parts'])==before
     assert ''.join(part['after']for part in value['parts'])==after
+
+
+def test_adjacent_sentences_have_separate_corrections():
+    from inkwise.revisions import compare_text
+    parts = compare_text("风大。雨停。", "风小。雨落。")["parts"]
+    assert [(p["before"], p["after"]) for p in parts if p["kind"] != "equal"] == [("大", "小"), ("停", "落")]
+    assert "".join(p["after"] for p in parts) == "风小。雨落。"

@@ -1010,7 +1010,56 @@ Object.assign(errors,{
   REVISION_FEEDBACK_MISMATCH:'原意见清单已变化，请重新读取。',
   REVISION_REVIEW_INCOMPLETE:'请逐项记录原意见的处理情况，再确认。',
 });
+let revisionMarks=[], changeAt=-1;
+function resetMarks(){
+  revisionMarks=[];changeAt=-1;
+  $('change-picker').replaceChildren();
+  $('change-count').textContent='';
+}
+function reviewChange(index){
+  const pair=revisionMarks[index];
+  if(!pair)return;
+  for(const mark of revisionMarks[changeAt]||[])delete mark.dataset.current;
+  changeAt=index;
+  $('change-picker').value=String(index);
+  $('change-count').textContent='第 '+(index+1)+' 处，共 '+revisionMarks.length+' 处';
+  $('change-prev').disabled=index===0;
+  $('change-next').disabled=index===revisionMarks.length-1;
+  for(const mark of pair){
+    mark.dataset.current='true';
+    if(!$('revision-diff').open)continue;
+    const box=mark.parentElement;
+    box.scrollTop+=mark.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/3;
+  }
+}
+$('change-picker').addEventListener('change',()=>reviewChange(Number($('change-picker').value)));
+$('change-prev').addEventListener('click',()=>reviewChange(changeAt-1));
+$('change-next').addEventListener('click',()=>reviewChange(changeAt+1));
+$('revision-diff').addEventListener('toggle',()=>reviewChange(changeAt));
+function renderPassages(parts){
+  resetMarks();
+  const before=$('revision-before'),after=$('revision-after'),picker=$('change-picker');
+  before.replaceChildren();after.replaceChildren();
+  before.scrollTop=after.scrollTop=0;
+  for(const part of parts){
+    if(part.kind==='equal'){
+      before.append(node('span',part.before));after.append(node('span',part.after));continue;
+    }
+    const left=node(part.before?'del':'span',part.before,'revision-removed');
+    const right=node(part.after?'ins':'span',part.after,'revision-added');
+    before.append(left);after.append(right);
+    const label=part.kind==='insert'?'新增':part.kind==='delete'?'删去':'改写';
+    const preview=Array.from((part.after||part.before).trim()).slice(0,24).join('');
+    const choice=node('option',(revisionMarks.length+1)+' · '+label+' '+(preview||'空白字符'));
+    choice.value=String(revisionMarks.length);picker.append(choice);
+    revisionMarks.push([left,right]);
+  }
+  picker.hidden=$('change-prev').hidden=$('change-next').hidden=!revisionMarks.length;
+  if(revisionMarks.length)reviewChange(0);
+  else $('change-count').textContent='两稿文字相同';
+}
 function clearRevisions(){
+  resetMarks();
   revisionListLoaded=false;clearReassessment();
   revisionRequest++;revisionAborter?.abort();revisionAborter=null;writingRevision=null;revisionDirty=false;renderStageContext();revisionCreateKey=null;revisionBusy=false;$('revision-panel').inert=false;
   $('revision-panel').hidden=true;$('revision-form').hidden=true;$('revision-confirmation').hidden=true;
@@ -1041,11 +1090,7 @@ function renderWritingRevision(value){
   $('revision-binding').textContent='对照首稿文字版 '+value.source.textVersion+'；首稿分数与教师结论保留。';
   $('revision-text').value=value.text;$('revision-text').readOnly=!editable;$('revision-note').value=value.note;$('revision-note').readOnly=!editable;
   $('revision-length').textContent=Array.from(value.text).length+' / 15,000 字符';$('revision-save').hidden=!editable;
-  $('revision-before').replaceChildren();$('revision-after').replaceChildren();
-  for(const part of value.diff.parts){
-    if(part.before)$('revision-before').append(node(part.kind==='equal'?'span':'del',part.before,part.kind==='equal'?'':'revision-removed'));
-    if(part.after)$('revision-after').append(node(part.kind==='equal'?'span':'ins',part.after,part.kind==='equal'?'':'revision-added'));
-  }
+  renderPassages(value.diff.parts);
   $('revision-feedback').replaceChildren();
   for(const [index,item]of value.feedback.entries()){
     const title=item.id==='overall'?'整体评语':labels[item.id]||'原意见',card=node('details'),summary=node('summary',title+' · '+({pending:'未核对',addressed:'已处理',needs_work:'仍需修改'}[value.resolutions[item.id]]||'未核对'));
@@ -1095,7 +1140,7 @@ $('revision-new').addEventListener('click',e=>mutateWritingRevision(e.target,asy
 $('revision-form').addEventListener('input',e=>{editVersion++;
   if(!revisionEditable())return;revisionDirty=true;renderStageContext();$('revision-reviewed').checked=false;
   if(e.target.id==='revision-text'){
-    $('revision-diff').hidden=true;
+    resetMarks();$('revision-diff').hidden=true;
     $('revision-feedback').querySelectorAll('select').forEach(select=>{select.value='pending';});
     $('revision-length').textContent=Array.from($('revision-text').value).length+' / 15,000 字符';
   }

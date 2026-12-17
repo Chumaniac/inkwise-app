@@ -141,7 +141,16 @@ def compare_text(before, after):
     parts = []
     for kind, a, b, c, d in SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
         old, new = "".join(left[a:b]), "".join(right[c:d])
-        parts.extend([{"kind": "equal", "before": old, "after": new}] if kind == "equal" else _changed_parts(old, new))
+        if kind == "equal":
+            parts.append({"kind": "equal", "before": old, "after": new})
+        elif kind == "replace" and b - a == d - c and b - a > 1:
+            # Adjacent edited sentences otherwise appear as one continuous correction.
+            for original, replacement in zip(left[a:b], right[c:d]):
+                parts.extend(_changed_parts(original, replacement))
+                if len(parts) > MAX_PIECES:
+                    break
+        else:
+            parts.extend(_changed_parts(old, new))
         if len(parts) > MAX_PIECES:
             return {"granularity": "passage", "parts": _changed_parts(before, after)}
     return {"granularity": "sentence", "parts": parts}

@@ -271,6 +271,7 @@ function downloadReport(){
 const revision=$('revision'), secondDraft=$('revision-text');
 let differences=[], position=0;
 function clearChanges(message=''){
+  $('change-picker').replaceChildren();$('change-picker').hidden=true;
   differences=[];
   position=0;
   $('revision-result').textContent=message;
@@ -294,6 +295,7 @@ function showChange(index){
   const change=differences[index];
   if(!change)return;
   position=index;
+  $('change-picker').value=String(index);
   $('revision-result').textContent='第 '+(position+1)+' 处改动，共 '+differences.length+' 处';
   for(const id of ['revision-back','revision-forward','passages','find-sentence'])$(id).hidden=false;
   $('revision-back').disabled=index===0;
@@ -313,6 +315,14 @@ function compareDrafts(){
   if(codePointLength(text)>15000 || codePointLength(original)>15000)return clearChanges('每篇最多 15,000 字符，请精简后再对照。');
   differences=revisionChanges(original,text);
   if(!differences.length)return clearChanges('两稿文字相同。');
+  const picker=$('change-picker');
+  picker.replaceChildren(...differences.map(({from,to},index)=>{
+    const label=!from?'新增':!to?'删去':'改写';
+    const preview=Array.from((to||from).trim()).slice(0,20).join('');
+    const option=el('option',(index+1)+' · '+label+' '+(preview||'空白字符'));
+    option.value=String(index);return option;
+  }));
+  picker.hidden=differences.length<2;
   showChange(0);
 }
 $('run-comparison').onclick=compareDrafts;
@@ -321,6 +331,7 @@ $('revision-example').onclick=()=>{
   secondDraft.value=samples.zh.text.replace('叶尖已经发黄','叶尖卷成了淡黄的小钩子').replace('过了几天，叶子又抬起了头','星期一早读时，最底下那片叶子碰到了我的手背');
   compareDrafts();
 };
+$('change-picker').onchange=()=>showChange(Number($('change-picker').value));
 $('revision-back').onclick=()=>showChange(position-1);
 $('revision-forward').onclick=()=>showChange(position+1);
 $('find-sentence').onclick=()=>{

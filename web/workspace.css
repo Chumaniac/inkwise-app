@@ -151,7 +151,23 @@ footer { color: var(--text-secondary); }
 #citation-excerpt mark { color: #362500; background: #ffe4a4; }
 .citation-action { display: block; margin: 6px 0 12px; }
 
-.revision-columns{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.revision-columns section{min-width:0}.revision-copy{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto;border:1px solid #ccd4da;border-radius:6px;padding:1rem}.revision-removed{background:#fde9e7;color:#75332b}.revision-added{background:#e6f3e9;color:#214d2b}#revision-feedback details{border-top:1px solid #d9dfe3;padding:.6rem 0}#revision-panel textarea{width:100%}@media(max-width:700px){.revision-columns{grid-template-columns:1fr}}
+#revision-diff { background:var(--surface-muted); padding:16px; border-radius:var(--radius-lg) }
+#revision-diff summary { cursor:pointer; font-weight:600; line-height:2 }
+.revision-jump { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin:16px 0 }
+.revision-jump select { flex:1 1 224px; width:auto; min-width:0; max-width:100%; text-overflow:ellipsis }
+.revision-jump strong { color:var(--text-secondary); font-size:.875rem; font-variant-numeric:tabular-nums }
+.revision-jump div { display:flex; gap:8px }
+.revision-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.revision-columns section { min-width:0; padding:16px 8px 8px; background:var(--surface-card); border-radius:var(--radius-md) }
+.revision-columns h4 { margin:0 16px; font-size:.8125rem; color:var(--text-secondary) }
+.revision-copy { white-space:pre-wrap; overflow-wrap:anywhere; max-height:42vh; overflow:auto; padding:16px; font:1.125rem/2 "Songti SC","Noto Serif CJK SC",serif; scrollbar-gutter:stable }
+.revision-removed,.revision-added { --mark:var(--brand); background:color-mix(in srgb,var(--mark) 9%,transparent); text-decoration-color:var(--mark) }
+.revision-added { --mark:var(--success); text-underline-offset:4px }
+.revision-copy [data-current] { background:color-mix(in srgb,var(--mark) 20%,transparent); outline:1px solid var(--mark); outline-offset:2px; border-radius:2px }
+.revision-copy span[data-current]:empty::after { content:"▏"; color:var(--mark) }
+#revision-feedback details { padding:12px 0; border-bottom:1px solid var(--border) }
+#revision-panel textarea { width:100% }
+@media(max-width:700px){.revision-columns{grid-template-columns:1fr;gap:8px}.revision-copy{max-height:24vh;padding:8px}.revision-jump { gap:8px }}
 .reassessment-comparison { overflow-x: auto; max-width: 100%; }
 .reassessment-comparison table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .reassessment-comparison th,.reassessment-comparison td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid #ccd4da; }
