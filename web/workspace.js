@@ -1293,9 +1293,21 @@ for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
     const query = value.slice(start, end);
     text.focus({preventScroll:true});
     if (!query.trim()) { location.textContent = '请先在稿纸上选中文字'; return; }
-    // Count matches without keeping the manuscript or selection after the click.
+    // Linear matching includes overlaps. UTF-16 offsets agree with setSelectionRange.
+    // Build a temporary prefix table only for this selection, never store the draft.
+    const prefix = new Uint32Array(query.length);
+    for (let i = 1, j = 0; i < query.length; i++) {
+      while (j && query[i] !== query[j]) j = prefix[j - 1];
+      if (query[i] === query[j]) j++;
+      prefix[i] = j;
+    }
     let count = 0, index = 0, first = -1, last = -1, previous = -1, next = -1;
-    for (let at = value.indexOf(query); at >= 0; at = value.indexOf(query, at + 1)) {
+    for (let i = 0, j = 0; i < value.length; i++) {
+      while (j && value[i] !== query[j]) j = prefix[j - 1];
+      if (value[i] === query[j]) j++;
+      if (j !== query.length) continue;
+      const at = i + 1 - j;
+      j = prefix[j - 1];
       if (first < 0) first = at;
       if (at < start) previous = at;
       if (at > start && next < 0) next = at;
@@ -1314,11 +1326,18 @@ for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = direction > 0 ? '找下一处' : '找上一处';
-    button.title = '选中文字后查找相同内容';
+    button.title = '选中文字后查找相同内容 · ' + (direction > 0 ? 'F3' : 'Shift + F3');
+    button.setAttribute('aria-keyshortcuts', direction > 0 ? 'F3' : 'Shift+F3');
     button.setAttribute('aria-controls', id);
     button.onclick = () => find(direction);
     return button;
   }
+  text.addEventListener('keydown', event => {
+    if (event.key !== 'F3' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+        text.selectionStart === text.selectionEnd) return;
+    event.preventDefault();
+    find(event.shiftKey ? -1 : 1);
+  });
   const previous = searchButton(-1), next = searchButton(1);
   text.addEventListener('input', () => { location.textContent = ''; });
   // Keep the selection and counter in place until the button receives its click.

@@ -377,8 +377,13 @@ function downloadReport(){
   if(!confirmed)toast('草稿已导出。下次点“打开评阅文件”继续批改。');
 }
 const revision=$('revision'), secondDraft=$('revision-text');
-let differences=[], position=0;
+let allChanges=[], differences=[], position=0;
+const changeKind=$('change-kind');
+const kindOf = change => !change.from ? 'add' : !change.to ? 'remove' : 'rewrite';
 function clearChanges(message=''){
+  allChanges=[];
+  changeKind.hidden=true;
+  changeKind.value='all';
   $('change-picker').replaceChildren();$('change-picker').hidden=true;
   $('jump-control').hidden=true;
   $('jump-change').value='';
@@ -424,8 +429,23 @@ function compareDrafts(){
   const text=secondDraft.value, original=$('essay').value;
   if(!text.trim())return clearChanges('请先粘贴修改稿。');
   if(codePointLength(text)>15000 || codePointLength(original)>15000)return clearChanges('每篇最多 15,000 字符，请精简后再对照。');
-  differences=revisionChanges(original,text);
-  if(!differences.length)return clearChanges('两稿文字相同。');
+  allChanges=revisionChanges(original,text);
+  if(!allChanges.length)return clearChanges('两稿文字相同。');
+  changeKind.value='all';
+  changeKind.hidden=allChanges.length<2;
+  const counts={add:0,remove:0,rewrite:0};
+  for(const change of allChanges)counts[kindOf(change)]++;
+  for(const option of changeKind.options){
+    const kind=option.value;
+    if(kind==='all')continue;
+    option.disabled=!counts[kind];
+    option.textContent=({add:'新增',remove:'删除',rewrite:'改写'})[kind]+' · '+counts[kind];
+  }
+  filterChanges();
+}
+changeKind.onchange=filterChanges;
+function filterChanges(){
+  differences=changeKind.value==='all'?allChanges:allChanges.filter(item=>kindOf(item)===changeKind.value);
   const picker=$('change-picker');
   const longList=differences.length>80;
   $('jump-control').hidden=!longList;

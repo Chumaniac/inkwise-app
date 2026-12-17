@@ -34,3 +34,17 @@ assert.equal(edits.length,2);
 assert.equal(edits[0].to,'下了一场雨。');
 assert.equal(edits[1].to,'🌱发芽了');
 assert.equal(original.slice(edits[1].start,edits[1].end),'第851天');
+
+const base = Array.from({length:880},(_,i)=>'句子'+i+'。');
+const insert = Array.from({length:80},(_,i)=>'新增'+i+'。').join('');
+const updated = base.slice();
+updated[810] = '远处的结尾。';
+updated.splice(12,0,insert);
+for (const [a,b] of [[base,updated],[updated,base]]) {
+  const source=a.join(''),target=b.join('');
+  const changes=revisionChanges(source,target);
+  assert.equal(changes.length,2,'keep the long insertion and distant rewrite separate');
+  assert.equal(changes[0].from||changes[0].to,insert);
+  const restored=changes.reduceRight((text,change)=>text.slice(0,change.start)+change.to+text.slice(change.end),source);
+  assert.equal(restored,target);
+}

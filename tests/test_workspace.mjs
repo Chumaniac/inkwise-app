@@ -918,3 +918,19 @@ console.log('PASS: duplicate reads share one page and stale or timed-out polls c
   assert.match(app.run("errors.PROVIDER_TIMEOUT_UNKNOWN"),/核对结果/);
   assert.match(app.run("errors.MODEL_CAPACITY_BUSY"),/其他任务/);
 }
+
+{
+  const app = workspace(async () => { throw Error('Local search must not send text'); });
+  const paper = app.element('new-text');
+  paper.value = '😀aaaaa😀'; paper.selectionStart = 2; paper.selectionEnd = 5;
+  paper.setSelectionRange = (from,to) => { paper.selectionStart = from; paper.selectionEnd = to; };
+  const move = shiftKey => paper.listeners.keydown({key:'F3',shiftKey,preventDefault(){}});
+  move(false);
+  assert.deepEqual([paper.selectionStart,paper.selectionEnd],[3,6]);
+  move(true); move(true);
+  assert.deepEqual([paper.selectionStart,paper.selectionEnd],[4,7]);
+  paper.value='甲'.repeat(30000); paper.selectionStart=0;paper.selectionEnd=15000;
+  move(true);
+  assert.equal(paper.selectionStart,15000);
+  assert.equal(app.element('new-text-tools').children.at(-1).textContent,'第 15001 处，共 15001 处');
+}
