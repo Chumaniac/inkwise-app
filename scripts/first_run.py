@@ -9,16 +9,32 @@ from urllib.parse import urlparse
 def serve_setup(port, check, *, model_name="inkwise-qwen-local", model_base_url="http://127.0.0.1:11434/v1"):
     token = secrets.token_urlsafe(32)
     origin = f'http://127.0.0.1:{port}'
-    template = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>墨评 · 准备本机评分</title>
-<style>body{margin:0;background:#f3f0e9;color:#44313d;font:16px/1.7 system-ui}main{max-width:760px;margin:8vh auto;padding:28px}small{color:#81727b;letter-spacing:.12em}h1{font-size:clamp(28px,5vw,42px);line-height:1.3}article{background:#fffdf8;border:1px solid #e0d6d9;border-radius:18px;padding:24px;margin:24px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eee6e8;padding:18px;border-radius:10px;font-size:14px}button{font:inherit;border:0;border-radius:10px;background:#704356;color:white;padding:12px 20px;min-height:48px;cursor:pointer}button:hover{background:#593244}a:hover{text-decoration-thickness:2px}button:disabled{opacity:.6}a{color:#704356}p{max-width:65ch}li{margin:12px 0}:focus-visible{outline:3px solid #b77732;outline-offset:4px}@media(max-width:480px){main{padding:20px;margin:3vh auto}article{padding:18px}}</style>
-<a href="#main" style="position:absolute;left:20px;top:10px">跳到主要内容</a><main id="main"><small>墨评 / 本机工作区</small><h1>先准备评分模型</h1><p>程序与练习规则已经就位。本机评分服务尚未就绪；现有作业和报告会保留，不会生成替代分数。</p>
-<article><h2>首次使用</h2><ol><li>从 <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama 官网</a>安装并打开本机服务。选择本地模型，无需云端密钥。</li><li>在终端准备模型（需要网络、磁盘与内存；已安装的模型无需重下）：</li></ol><pre>ollama pull deepseek-r1:7b
+    template = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="application-name" content="inkwise-desktop-entry"><meta name="viewport" content="width=device-width,initial-scale=1"><title>墨评 · 准备本机评分</title>
+<style>
+:root{color-scheme:light;--bg:#f3f0e9;--card:#fffdf8;--ink:#302c2a;--muted:#6d655f;--accent:#6d3d4c;--on:#fff;--soft:#f1ebe6;--line:#e1d8d0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1d1c1c;--card:#282626;--ink:#f2ece7;--muted:#c0b9b4;--accent:#edb3c2;--on:#391823;--soft:#343030;--line:#504648}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:880px;margin:clamp(16px,5vh,64px) auto;padding:0 clamp(16px,4vw,40px)}
+small{font-size:14px;font-weight:600;color:var(--accent)}h1,h2{font:600 clamp(26px,4vw,36px)/1.4 "Songti SC",serif;margin:12px 0}
+h2{font-size:21px;margin:0 0 16px}article{background:var(--card);border:1px solid var(--line);padding:clamp(16px,4vw,32px);border-radius:14px;margin:24px 0}
+p,li{overflow-wrap:anywhere;margin:10px 0}p{color:var(--muted)}ol{padding:0 0 0 22px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:18px;border-radius:8px;font:13px/1.8 ui-monospace,monospace}
+button{border:0;border-radius:8px;background:var(--accent);color:var(--on);padding:12px 18px;line-height:1.45;font-weight:500;font-family:inherit;font-size:15px;min-height:46px;cursor:pointer}
+button:hover{filter:brightness(1.1)}a:hover{text-decoration-thickness:2px}button:disabled{opacity:.6}a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.skip{position:fixed;top:-90px}.skip:focus{top:4px;background:var(--card)}
+details{padding:12px 16px;background:var(--soft);border-radius:9px}
+summary{cursor:pointer;font-weight:550;color:var(--accent)}
+pre{padding:8px 0}#copy{font-size:14px;min-height:40px;padding:8px 14px}
+#retry{margin-top:16px}#status,main>p:last-child{font-size:13px}#status{margin-bottom:0}
+</style>
+<a href="#main" class="skip">跳到主要内容</a><main id="main"><small>墨评 · 教师工作台</small><h1>准备评分服务</h1><p>本机评分服务尚未就绪。现有作业和报告会保留。</p>
+<article><h2>首次使用</h2><ol><li>从 <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama 官网</a>安装并打开本机服务。选择本地模型，无需云端密钥。</li><li>打开「终端」，按下面的说明安装评分模型。下载需要网络和磁盘空间，已安装时可直接重新检查。</li></ol><pre>ollama pull deepseek-r1:7b
 ollama pull bge-m3
 inkwise_model_file="$(mktemp -t inkwise-model)"
 printf 'FROM deepseek-r1:7b\nPARAMETER num_ctx 65536\nPARAMETER num_predict 4096\nPARAMETER temperature 0\n' &gt; "$inkwise_model_file"
 ollama create inkwise-deepseek-local -f "$inkwise_model_file"
-rm "$inkwise_model_file"</pre><p>已有其他服务配置时，按使用说明核对私人工作区中的配置；不要上传配置或教师访问文件。</p><button id="retry">重新检查并打开工作区</button><p id="status" role="status" aria-live="polite">此检查只查询模型目录，不执行评分。</p></article><p>进入后使用私人工作区 teacher-access.txt 中的教师凭据登录。13 套初始量规为练习草案，正式教学前需学校审核。</p></main>
-<script nonce="TOKEN">document.querySelector('#retry').onclick=async()=>{const b=document.querySelector('#retry'),s=document.querySelector('#status');b.disabled=true;s.textContent='正在检查本机服务…';try{const r=await fetch('/setup/check',{method:'POST',headers:{'X-Setup-Token':'TOKEN'}});const v=await r.json();if(v.ready){s.textContent='模型目录就绪，正在打开工作区…';let opened=false;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));try{const h=await fetch('/health/ready');if(h.ok&&(await h.json()).status==='ready'){opened=true;location.reload();break;}}catch{}}if(!opened)s.textContent='工作区仍在启动，请稍后重新载入页面。';}else{s.textContent='尚未就绪：'+v.failed.join('、')+'。请核对模型名称与服务，再重新检查。';b.disabled=false;}}catch{s.textContent='连接暂未恢复，请稍后重新检查。';b.disabled=false;}};</script></html>'''
+rm "$inkwise_model_file"</pre><p>使用其他服务时，请按学校提供的配置说明操作。</p><button id="retry">重新检查并打开工作区</button><p id="status" role="status" aria-live="polite">此检查只查询模型目录，不执行评分。</p></article><p>准备好后，在登录页选择工作区里的 teacher-access.txt。请勿分享这个文件。正式教学前请先审核内置评分标准。</p></main>
+<script nonce="TOKEN">document.querySelector('#retry').onclick=async()=>{const b=document.querySelector('#retry'),s=document.querySelector('#status');b.disabled=true;s.textContent='正在检查本机服务…';try{const r=await fetch('/setup/check',{method:'POST',headers:{'X-Setup-Token':'TOKEN'}});const v=await r.json();if(v.ready){s.textContent='模型目录就绪，正在打开工作区…';let opened=false;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));try{const h=await fetch('/health/ready');if(h.ok&&(await h.json()).status==='ready'){opened=true;location.reload();break;}}catch{}}if(!opened){s.textContent='工作区还在启动，稍后可以重新打开。';b.textContent='重新打开';b.disabled=false;b.onclick=()=>location.reload();}}else{s.textContent='尚未就绪：'+v.failed.map(key=>({'model-catalog':'评分模型未安装或服务未启动',database:'作业数据库',rules:'评分标准',frontend:'页面文件',model:'模型配置',retrieval:'检索服务',ocr:'图片识别',lexicon:'词库'})[key]||'本机配置').join('、')+'。请核对模型名称与服务，再重新检查。';b.disabled=false;}}catch{s.textContent='连接暂未恢复，请稍后重新检查。';b.disabled=false;}};</script></html>'''
     local = model_base_url.rstrip('/') in {'http://127.0.0.1:11434/v1', 'http://localhost:11434/v1'}
     if local and model_name.removesuffix(':latest') == 'inkwise-qwen-local':
         template = template.replace('deepseek-r1:7b', 'qwen2.5:7b').replace('inkwise-deepseek-local', 'inkwise-qwen-local').replace('65536', '32768')
@@ -31,6 +47,17 @@ rm "$inkwise_model_file"</pre><p>已有其他服务配置时，按使用说明�
         start = template.index('<ol>')
         end = template.index('</pre>', start) + len('</pre>')
         template = template[:start] + '<p>当前使用自定义评分服务。请按管理员说明核对服务地址、模型名称与访问凭据。本页不会改写已有配置或自动切换服务。</p>' + template[end:]
+    if '<pre>' in template:
+        template = template.replace('<pre>', '<details><summary>查看安装命令</summary><pre id="commands">')
+        template = template.replace('</pre>', '</pre><button id="copy">复制命令</button><p id="copy-status" role="status"></p></details>')
+        template = template.replace('</script>', """const copy=document.querySelector('#copy');
+copy.onclick=async()=>{
+  const code=document.querySelector('#commands'),status=document.querySelector('#copy-status');
+  try{await navigator.clipboard.writeText(code.textContent);status.textContent='已复制。请先核对命令，再在终端运行。';}
+  catch{const range=document.createRange();range.selectNodeContents(code);const selection=window.getSelection();
+    selection.removeAllRanges();selection.addRange(range);status.textContent='已选中命令，请手动复制。';}
+};
+</script>""")
     page = template.replace('TOKEN', token).encode()
     ready = False
 
@@ -51,7 +78,7 @@ rm "$inkwise_model_file"</pre><p>已有其他服务配置时，按使用说明�
         def do_GET(self):
             if self.headers.get('Host') != origin.removeprefix('http://'):
                 return self.send(403, b'Forbidden', 'text/plain')
-            if self.path not in {'/', '/workspace/'}:
+            if self.path not in {'/', '/workspace', '/workspace/', '/workspace/index.html'}:
                 return self.send(404, b'Not found', 'text/plain')
             self.send(200, page, 'text/html; charset=utf-8')
 

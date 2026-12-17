@@ -36,7 +36,7 @@
 
 1. 在[发行页](https://github.com/Chumaniac/inkwise-app/releases/latest)下载 `Inkwise-macos-arm64.zip`，解压后把「墨评」放进「应用程序」。
 2. 按[准备本机评分服务](docs/local-model-setup.md)安装 Ollama 和评分模型。
-3. 打开墨评。首次启动会创建工作区和登录用的 `teacher-access.txt`。
+3. 打开墨评。首次启动会创建工作区和登录用的 `teacher-access.txt`。评分模型未就绪时，按窗口里的说明准备，再点「重新检查并打开工作区」。
 
 安装包没有经过 Apple 公证，系统可能会拦截。可以用发行页的 `SHA256SUMS` 核对下载的文件，或者改为从源码运行。
 

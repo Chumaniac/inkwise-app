@@ -35,6 +35,11 @@ def test_setup_requires_local_host_origin_and_token_before_transition(cloud):
     else:
         raise AssertionError('setup server did not start')
     token = re.search('nonce="([A-Za-z0-9_-]+)"', page).group(1)
+    # Native startup accepts the entry page, never a false-positive grading health check.
+    assert 'inkwise-desktop-entry' in client.open(origin + '/workspace/index.html', timeout=1).read().decode()
+    with pytest.raises(urllib.error.HTTPError) as unavailable:
+        client.open(origin + '/health/ready', timeout=1)
+    assert unavailable.value.code == 404
     if cloud:
         assert 'DeepSeek API' in page and 'CLOUD_MODEL_API_KEY' in page
         assert 'ollama pull' not in page
