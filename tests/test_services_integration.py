@@ -81,6 +81,22 @@ async def test_neo4j_chroma_parallel_real_queries(tmp_path):
                     "CREATE (e:Evidence) SET e=$props CREATE (r)-[:EXEMPLIFIED_BY]->(e)",
                 rule=rubric.rules[0].id, tenant=tenant, release=rubric.release,rubric=rubric.id,
                 props={**metadata,"id":identifier,"text":"Synthetic approved anchor"})
+            # The same node is reachable in one and two hops. Neither a
+            # foreign endpoint nor a path across another rubric may leak in.
+            await session.run(
+                "MATCH (r:Criterion {tenantId:$tenant, release:$release, rubricId:$rubric, id:$rule}) "
+                "MATCH (e:Evidence {tenantId:$tenant, id:$id}) "
+                "CREATE (m {tenantId:$tenant, release:$release, rubricId:$rubric}) "
+                "CREATE (r)-[:REQUIRES]->(m)-[:EXEMPLIFIED_BY]->(e) "
+                "CREATE (x:Evidence) SET x=$foreign CREATE (r)-[:EXEMPLIFIED_BY]->(x) "
+                "CREATE (y:Evidence) SET y=$unreachable CREATE (x)-[:EXEMPLIFIED_BY]->(y)",
+                tenant=tenant, release=rubric.release, rubric=rubric.id,
+                rule=rubric.rules[0].id, id=identifier,
+                foreign={**metadata, "id": "foreign", "rubricId": "different", "text": "Other rubric"},
+                unreachable={**metadata, "id": "indirect", "text": "Invalid path"},
+            )
+        graph_hits = await GraphRetriever(settings).query(scope, [rubric.rules[0].id], rubric)
+        assert [item.id for item in graph_hits] == [identifier]
         await collection.add(ids=[identifier], embeddings=[vector], documents=["Synthetic approved anchor"], metadatas=[metadata])
         class SyntheticEmbedding:
             async def embed(self, texts):

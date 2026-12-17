@@ -55,6 +55,26 @@ async def test_conflicting_same_id_is_not_arbitrarily_selected(context):
 
 
 @pytest.mark.asyncio
+async def test_reference_ranks_ignore_repeats_and_rejected_versions(context):
+    settings, rubric, scope = context
+    wrong = hit("other")
+    wrong.metadata["rubricId"] = "other-standard"
+    retriever = HybridRetriever(
+        settings,
+        Route([wrong, hit("a"), hit("a"), hit("b"), hit("c")]),
+        Route([hit("b", "Another revision"), hit("c")]),
+    )
+    result = await retriever.retrieve(scope, rubric, "synthetic")
+    assert [item["id"] for item in result.examples] == ["c", "a"]
+    assert result.provenance == [
+        {"id": "c", "rrf": 1 / 62 + 1 / 61, "ranks": [2, 1]},
+        {"id": "a", "rrf": 1 / 61, "ranks": [1, None]},
+    ]
+    assert "OUT_OF_SCOPE_EVIDENCE_REJECTED" in result.warnings
+    assert "EVIDENCE_VERSION_CONFLICT" in result.warnings
+
+
+@pytest.mark.asyncio
 async def test_teacher_case_requires_live_authorization_not_index_boolean(context):
     settings,rubric,scope=context
     record=hit("case")

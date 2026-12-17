@@ -104,10 +104,11 @@ class GraphRetriever:
                     MATCH (r:Criterion {tenantId: $tenant, release: $release,rubricId:$rubric})
                     WHERE r.id IN $rule_ids
                     MATCH p=(r)-[:EXEMPLIFIED_BY|REQUIRES*1..3]->(e:Evidence)
-                    WHERE all(n IN nodes(p) WHERE n.tenantId=$tenant AND n.release=$release)
+                    WHERE all(n IN nodes(p) WHERE n.tenantId=$tenant AND n.release=$release AND n.rubricId=$rubric)
                       AND e.languagePolicy=$language AND e.genre=$genre
                       AND e.gradeMin <= $grade AND e.gradeMax >= $grade AND e.approved=true
-                    RETURN DISTINCT e.id AS id, e.text AS text, properties(e) AS metadata, length(p) AS hops
+                    WITH e, min(length(p)) AS hops
+                    RETURN e.id AS id, e.text AS text, properties(e) AS metadata, hops
                     ORDER BY hops, id LIMIT 20
                 """, timeout=3), tenant=scope.tenant, release=scope.release, rule_ids=rule_ids,
                     language=scope.language, genre=scope.genre, grade=scope.grade,rubric=rubric.id)
@@ -284,19 +285,25 @@ class HybridRetriever:
                 documents[hit.id] = hit
                 ranked.append(hit.id)
             routes.append(ranked)
+        # A later route may disqualify an earlier hit. Rank only surviving IDs,
+        # in the same order for both the score and its displayed evidence.
+        routes = [
+            [key for key in dict.fromkeys(route) if key not in conflicts]
+            for route in routes
+        ]
         remaining = 6000
-        fused=fuse_ranks(routes)
+        fused = fuse_ranks(routes)
         # Prefer a spread of teacher-rated anchors where available, then preserve
         # reciprocal-rank ordering. No more than two chunks from one source case.
         selected=[]
         for band in ('low','middle','high'):
-            found=next((pair for pair in fused if pair[0] not in conflicts and documents[pair[0]].metadata.get('anchorBand')==band),None)
+            found=next((pair for pair in fused if documents[pair[0]].metadata.get('anchorBand')==band),None)
             if found:selected.append(found)
         selected += [pair for pair in fused if pair not in selected]
         source_counts={}
         for identifier, score in selected:
-            if identifier in conflicts or len(bundle.examples) >= 8:
-                continue
+            if len(bundle.examples) >= 8:
+                break
             hit = documents[identifier]
             source=hit.metadata.get('source',identifier)
             if source_counts.get(source,0)>=2:continue
