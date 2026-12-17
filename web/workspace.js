@@ -1286,5 +1286,32 @@ for (const id of ['new-text', 'confirmed-text', 'revision-text']) {
     text.focus({preventScroll:true});
     text.scrollIntoView({block:'center'});
   };
-  tools.append(expand);
+  const next = document.createElement('button');
+  const location = document.createElement('span');
+  next.type = 'button';
+  next.textContent = '找下一处';
+  next.title = '在稿纸上选中一段文字，再查找下一处相同内容';
+  next.setAttribute('aria-controls', id);
+  location.setAttribute('role', 'status');
+  next.onclick = () => {
+    const {value, selectionStart:start, selectionEnd:end} = text;
+    const query = value.slice(start, end);
+    text.focus({preventScroll:true});
+    if (!query.trim()) { location.textContent = '请先在稿纸上选中文字'; return; }
+    let at = value.indexOf(query, end);
+    const wrap = at < 0;
+    if (wrap) at = value.indexOf(query);
+    if (at === start) { location.textContent = '只有这一处'; return; }
+    text.setSelectionRange(at, at + query.length);
+    location.textContent = wrap ? '已回到第一处' : '已找到下一处';
+    text.scrollIntoView({block:'nearest'});
+  };
+  text.addEventListener('input', () => { location.textContent = ''; });
+  // Keep the selection and counter in place until the button receives its click.
+  for (const button of [expand, next]) {
+    button.addEventListener('mousedown', event => {
+      if (event.button === 0 && document.activeElement === text) event.preventDefault();
+    });
+  }
+  tools.append(expand, next, location);
 }
