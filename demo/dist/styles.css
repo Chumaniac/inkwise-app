@@ -224,10 +224,10 @@ main .paper #essay:focus { border-color:transparent; outline-offset:6px }
 
 
 @media(min-width:1050px){
-  #work-view .pagehead { margin-bottom:24px }
+
 
   #work-view { position:relative }
-  #work-view .pagehead .button { align-self:flex-start }
+
 }
 @media(max-width:650px){
 
@@ -263,13 +263,12 @@ main .paper #essay:focus { border-color:transparent; outline-offset:6px }
  #report .report-tabs { gap:0 }
 }
 
-#work-view .toolbar {
   padding:16px 24px; border:1px solid var(--border); background:var(--surface-card);
   border-radius:12px; display:flex; flex-wrap:wrap; gap:16px;
 }
-#work-view .toolbar > div:not(.rubric-chip) { flex:1; min-width:0 }
-#work-view .toolbar select { width:100%; background-color:var(--surface-app) }
-#work-view .rubric-chip { margin:auto 0 auto 16px; text-align:left }
+
+
+
 #review-panel .panelhead { flex-wrap:wrap; gap:8px }
 #edit-review { margin-inline-start:auto; padding-inline:16px }
 #edit-review[hidden] { display:none }
@@ -277,9 +276,9 @@ main .paper #essay:focus { border-color:transparent; outline-offset:6px }
 #report .dimension progress { height:8px; border-radius:4px }
 #report .scorehero { padding-block:0 16px }
 @media(max-width:650px){
-  #work-view .toolbar { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); padding:12px; gap:8px; margin-bottom:16px }
-  #work-view .rubric-chip { display:flex; gap:8px; align-items:center; margin:4px 0 0; justify-content:flex-start }
-  #work-view .rubric-chip small { flex-shrink:0 }
+
+
+
   #review-panel .panelhead h2 { width:100% }
 }
 
@@ -311,18 +310,6 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 .pagehead > div { margin-right:auto }
 .saved-link { align-self:center; color:var(--brand); font-size:14px; font-weight:550; text-underline-offset:4px }
 .saved-link:not(:hover) { text-decoration:none }
-#work-view .toolbar { border:none; border-radius:0; padding:0; gap:24px; background:none }
-#work-view .toolbar > div:not(.rubric-chip) { display:flex; gap:12px; align-items:center }
-#work-view .toolbar :is(label,small) { font-size:13px; margin:0; white-space:nowrap }
-#work-view .toolbar select { min-width:0; background:var(--surface-card); border-color:var(--border); border-radius:10px }
-#work-view .rubric-chip { margin:auto 0; display:flex; align-items:center; gap:12px }
-#work-view .rubric-chip strong { font-size:14px }
-.workspace { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) }
-#paper-panel .panelhead { justify-content:start }
-#paper-panel .tag { margin-left:auto }
-#paper-panel .paper-meta { padding:24px 32px 0 }
-#paper-panel #essay-title { font-size:24px }
-#paper-panel :is(#essay,.measure-draft) { width:calc(100% - 64px); margin:0 32px; font-size:18px; line-height:2; background:none }
 #report .scorehero { padding:20px; margin:0 0 16px; border-radius:12px; background:color-mix(in srgb,var(--brand) 7%,var(--surface-card)) }
 #report button.dimension { margin:0; min-height:48px; border-color:transparent; border-radius:10px }
 #report button.dimension:is(:hover,:focus-visible) { background:var(--surface-muted) }
@@ -338,20 +325,20 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 @media(max-width:960px) {
   .desk-nav { gap:8px }
   .privacy-note { display:none }
-  #work-view .toolbar > div:not(.rubric-chip) { display:block }
-  #work-view .toolbar label { margin-bottom:6px }
-  #work-view .rubric-chip { display:block; margin-top:auto }
+
+
+
   .workspace { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
 }
 @media(max-width:850px) {
   .workspace { grid-template-columns:minmax(0,1fr) }
   .desk-nav .nav { padding:8px; font-size:13px }
   main { padding:20px 0 88px }
-  #work-view .pagehead { display:grid; grid-template-columns:1fr auto; gap:0 12px }
-  #work-view .pagehead > div { grid-area:1/1/3/2 }
+
+
   .saved-link { text-align:center; padding:8px 0; font-size:13px }
-  #work-view .toolbar { gap:12px; margin-bottom:16px }
-  #work-view .rubric-chip { display:flex; gap:8px }
+
+
   #paper-panel .paper-meta { padding:16px 20px 0 }
   #paper-panel :is(#essay,.measure-draft) { width:calc(100% - 40px); margin:0 20px; font-size:16px; line-height:36px }
   #work-view .review-stage-nav { position:fixed; inset:auto 0 0; padding:8px 16px calc(8px + env(safe-area-inset-bottom)); background:var(--surface-card); border-top:1px solid var(--border); margin:0 }
@@ -366,46 +353,10 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
   .desk-nav :is(.brand small,.nav svg) { display:none }
   .desk-nav .nav { padding-inline:6px }
   .desk-nav .theme-toggle { width:36px; height:36px; min-height:36px }
-  #work-view .toolbar { grid-template-columns:repeat(2,minmax(0,1fr)) }
+
   #review-panel .panelhead h2 { width:auto }
 }
 
-/* The folio and the manuscript share the same ink and paper. */
-.folio { flex:none; filter:drop-shadow(0 6px 6px color-mix(in srgb,var(--brand) 15%,transparent)) }
-#work-view .pagehead { align-items:center; gap:16px; margin:0 0 16px }
-#work-view h1, #paper-panel #essay-title, .scorehero h3 { font-family:"Songti SC","Noto Serif CJK SC",serif; font-weight:700; letter-spacing:.025em }
-#work-view .pagehead h1 { font-size:clamp(25px,3vw,36px); line-height:1.3 }
-#work-view .toolbar { padding:0; margin-bottom:24px }
-#paper-panel { border-radius:16px; box-shadow:0 8px 22px color-mix(in srgb,var(--brand) 5%,transparent) }
-#paper-panel .panelhead { padding-left:32px; border:0 }
-#paper-panel #essay-title { color:var(--brand); font-size:26px; margin-bottom:8px }
-#report .scorehero { background:color-mix(in srgb,var(--brand) 5%,var(--surface-card)); color:var(--text-primary); gap:24px }
-#report .scorecircle { color:var(--brand); width:84px;height:84px }
-#report .scorecircle strong { font:600 42px/1 Georgia,serif }
-#report .scorecircle::before { border-width:2px;border-color:color-mix(in srgb,currentColor 12%,transparent) }
-#report .scorecircle svg { stroke-width:2.5 }
-#report .scorehero p { color:var(--text-secondary) }
-#report .scorehero h3 { font-size:19px }
-#report-state, #paper-kind { border:0; padding:5px 9px; background:var(--surface-muted);color:var(--text-secondary);border-radius:6px }
-#report .dimension b { font-variant-numeric:tabular-nums }
-#report .dimension:hover span { text-decoration:underline; text-underline-offset:4px }
-@media(max-width:850px) {
-  .folio { display:none }
-  #work-view .pagehead { gap:4px 12px; margin-bottom:16px }
-  #work-view .toolbar { margin-bottom:16px }
-  #paper-panel .panelhead { padding-left:20px }
-  #report .scorehero { gap:12px }
-}
-@media(min-width:360px) and (max-width:850px) {
-  #work-view .pagehead { grid-template-columns:60px minmax(0,1fr) auto; column-gap:8px }
-  #work-view .pagehead > div { grid-area:1/2/3/3 }
-  #work-view .folio { display:block; grid-area:1/1/3/2; width:68px; height:auto; margin-left:-6px }
-}
-
-.teacher .review-quote { margin:12px 0; padding:12px 16px; border-radius:8px; background:color-mix(in srgb,var(--brand) 8%,var(--surface-card)); line-height:1.75 }
-.teacher .adjust:focus-within { color:var(--brand); font-weight:600 }
-.teacher .adjust input { min-height:44px; scroll-margin-block:112px }
-.teacher .adjust input[aria-invalid="true"] { border-color:var(--brand); border-width:2px }
 .teacher .score-error { display:block; margin:-4px 0 12px; text-align:right; font-size:14px; font-weight:600; color:var(--brand) }
 .teacher .score-error[hidden] { display:none }
 @media (max-width:850px) {
@@ -431,13 +382,12 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 #review-preview .preview-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px }
 #review-preview button { min-height:44px }
 
-#work-view .pagehead #open-review { align-self:center }
 #report .check[hidden], #save-demo-report[hidden] { display:none }
 #student-note { white-space:pre-wrap; overflow-wrap:anywhere; text-align:start; color:var(--text-primary) }
 .session-history > :is(.hint,#demo-history-state,#demo-history-list) { padding-inline:clamp(16px,3vw,32px) }
 .session-history .panelhead > div:has(#save-demo-report[hidden]) { width:auto; display:flex }
 @media (max-width:850px) {
-  #work-view .pagehead #open-review { padding-inline:10px }
+
   #grade > span { display:none }
   #rubric-progress { line-height:1.6 }
 }
@@ -487,3 +437,63 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
   .revision-actions:has(#revision-result) { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #revision #change-picker { grid-column:1/-1 }
 }
+
+/* Keep document settings in reach while reading and marking side by side. */
+body:has(#work-view:not([hidden])) .shell{width:100%;max-width:1584px;margin:auto;padding-inline:clamp(16px,3vw,48px)}
+#main{max-width:none;width:100%;margin:0;padding-top:28px}
+.marking-desk{display:grid;grid-template-columns:204px minmax(0,1fr);gap:28px;align-items:start}
+.lesson{display:grid;gap:12px;position:sticky;top:24px;min-width:0}
+.lesson h1{margin:0 0 10px;font:600 24px/1.4 "Songti SC",serif}
+.lesson .saved-link,.lesson #open-review{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:10px 12px;border-radius:8px;min-height:42px}
+.lesson .saved-link:hover{background:var(--surface-muted)}
+#work-view .lesson .toolbar{display:grid;grid-template-columns:minmax(0,1fr);background:none;padding:16px 0;margin:0;gap:20px;border:0}
+#work-view .lesson .toolbar>div{display:grid;gap:6px;padding:0;margin:0;align-content:start;text-align:left;justify-items:start;min-width:0}
+.lesson .toolbar :is(label,small){color:var(--text-secondary);font-size:13px}
+.lesson .toolbar select{max-width:100%;width:100%;min-width:0;padding:10px;font-size:14px;border-radius:7px}
+.lesson .rubric-chip strong{white-space:normal;font-size:14px}
+#work-view .workspace{align-items:start;gap:24px;grid-template-columns:minmax(0,1.35fr) minmax(350px,1fr)}
+#work-view .workspace .panel{min-width:0;box-shadow:none}
+#work-view #paper-panel{border-radius:6px;border:1px solid var(--border);background:var(--surface-card);box-shadow:0 8px 28px color-mix(in srgb,var(--text-primary) 4%,transparent)}
+#paper-panel .panelhead{justify-content:flex-start;gap:6px;padding:14px 20px;background:var(--surface-muted)}
+#paper-panel .tag{margin-right:auto}
+#paper-panel .paper-meta{padding:28px 32px 8px}
+#paper-panel .paper-meta label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#paper-panel #essay-title{font:600 26px/1.5 "Songti SC",serif;text-align:center;color:var(--text-primary);width:100%;min-width:0;background:none;border:none}
+#paper-panel :is(#essay,.measure-draft){width:calc(100% - 64px);margin:0 32px;font:18px/2.1 "Iowan Old Style","Songti SC",serif;letter-spacing:.015em}
+#paper-panel #essay{height:clamp(396px,52vh,720px);resize:vertical;background:none}
+#work-view #review-panel{background:transparent;border-radius:0}
+#review-panel .panelhead{padding-left:0;padding-right:0}
+#review-panel #report{padding-inline:0}
+#report .scorehero{background:var(--surface-card);border-radius:10px}
+#work-view #saved{margin-top:32px}
+@media(min-width:851px){#work-view .review-stage-nav{display:none}}
+@media(max-width:1170px){
+ .marking-desk{display:block}.lesson{position:static;display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+ .lesson h1{margin:0 auto 0 0}
+ #work-view .lesson .toolbar{width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;padding:0}
+ #work-view .workspace{grid-template-columns:minmax(0,1.15fr) minmax(325px,1fr)}
+}
+@media(max-width:850px){
+ #work-view .workspace{display:block}#main{padding:16px 0 88px}
+ #work-view .lesson .toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #work-view .lesson .rubric-chip{display:flex;grid-column:1/-1;gap:8px;align-items:center}
+ .lesson .toolbar select{font-size:16px}
+ .lesson{gap:8px}.lesson h1{font-size:21px}
+ .lesson .saved-link,.lesson #open-review{padding:8px;font-size:13px;gap:5px}
+ #paper-panel .panelhead{padding:12px;flex-wrap:wrap}
+ #paper-panel :is(#essay,.measure-draft){width:calc(100% - 36px);margin:0 18px;font-size:17px}
+ #paper-panel .paper-meta{padding:18px 16px 8px}
+ #paper-panel #essay-title{font-size:22px}
+}
+
+#reader{padding:0;width:min(840px,calc(100vw - 24px));margin:auto;max-height:92dvh;border:1px solid var(--border);border-radius:14px;background:var(--surface-card);color:var(--text-primary)}
+#reader::backdrop{background:var(--surface-overlay)}
+.reader-controls{display:flex;align-items:center;gap:8px;padding:12px 20px;background:var(--surface-muted);font:14px var(--font-sans)}
+.reader-controls span{margin-right:auto}
+.reader-controls button{border:1px solid var(--border);background:var(--surface-card);color:var(--text-primary);border-radius:7px;min-height:40px;padding:8px 12px;cursor:pointer;font:inherit}
+.reader-controls button:is(:hover,[aria-pressed=true]){color:var(--brand-foreground);background:var(--brand)}
+#reader article{max-height:calc(92dvh - 70px);overflow:auto;overscroll-behavior:contain;padding:clamp(24px,5vw,68px);overflow-wrap:anywhere}
+#reader-title{margin:0 0 24px;font:600 clamp(24px,4vw,32px)/1.45 "Songti SC",serif;color:var(--text-primary)}
+#reader-body{white-space:pre-wrap;margin:0;color:var(--text-primary);font:19px/2.05 "Iowan Old Style","Songti SC",serif}
+#reader.larger #reader-body{font-size:24px}
+#read-paper{display:inline-flex;align-items:center;justify-content:center;gap:8px}

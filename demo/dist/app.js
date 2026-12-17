@@ -1,6 +1,24 @@
 import {HISTORY_KEY,parseHistory,createReview,readReviewFile} from './history.js';
 import {samples,rules,dimensions,codePointLength,detectLanguage,revisionChanges} from './data.js';
 const $=id=>document.getElementById(id);
+
+const reader = $('reader');
+$('read-paper').onclick = () => {
+  $('reader-title').textContent = $('essay-title').value.trim() || '作文原文';
+  $('reader-body').textContent = $('essay').value || '还没有填写原文。';
+  reader.showModal();
+  reader.querySelector('article').scrollTop = 0;
+};
+$('reader-size').onclick = () => {
+  const large = reader.classList.toggle('larger');
+  $('reader-size').setAttribute('aria-pressed', String(large));
+};
+$('reader-close').onclick = () => reader.close();
+reader.addEventListener('close', () => {
+  $('reader-body').textContent = '';
+  $('reader-title').textContent = '';
+});
+
 let draftChanged=false;
 let current='zh', report=null, confirmed=false, candidates=[], imageUrl=null, toastTimer=null;
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
@@ -223,7 +241,7 @@ $('report').addEventListener('keydown',event=>{
   editField(index===dimensions.length-1?'teacher-comment':'score-'+(index+1));
 });
 document.addEventListener('keydown',event=>{
-  if(revision.open || preview.open || !report || $('work-view').hidden || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Digit[1-5]$/.test(event.code))return;
+  if(reader.open || revision.open || preview.open || !report || $('work-view').hidden || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^Digit[1-5]$/.test(event.code))return;
   event.preventDefault();
   editField('score-'+(Number(event.code.slice(-1))-1));
 });
@@ -436,7 +454,7 @@ $('sample').addEventListener('change',()=>{
 });$('essay').addEventListener('input',()=>{$('text-confirmed').checked=false;invalidate();updateCount();});$('essay-title').addEventListener('input',invalidate);$('policy').addEventListener('change',()=>{$('rubric-label').textContent='请确认评分标准';invalidate();});$('text-confirmed').addEventListener('change',()=>{if(!$('text-confirmed').checked)invalidate();});$('grade').addEventListener('click',()=>makeReport());
 $('reset').addEventListener('click',()=>{if((draftChanged||imageUrl||candidates.length)&&!window.confirm('重置当前的修改和待审核案例？已保存的报告会保留。'))return;current='zh';$('sample').value='zh';candidates=[];loadSample();renderKnowledge();toast('已重置。已保存的报告还在。');});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{const view=button.dataset.view;document.querySelectorAll('.view').forEach(node=>node.hidden=node.id!==`${view}-view`);document.querySelectorAll('[data-view]').forEach(node=>{node.classList.toggle('active',node===button);if(node===button)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});}));
-document.addEventListener('keydown',e=>{if(revision.open||preview.open||e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key!=='Enter'||$('work-view').hidden)return;
+document.addEventListener('keydown',e=>{if(reader.open||revision.open||preview.open||e.isComposing||e.repeat||!(e.metaKey||e.ctrlKey)||e.key!=='Enter'||$('work-view').hidden)return;
   e.preventDefault();
   if(report&&$('report').contains(e.target)){approveReport();return;}
   if(report&&draftChanged){continueReview();return;}

@@ -8,6 +8,53 @@
   <title>墨评 Inkwise · 作文批改工作台</title>
 
   <link rel="icon" href="assets/mark.svg"><meta name="theme-color" content="#f3f0e9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)"><link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script>
+<!--
+Lucide static 1.93.0 | https://lucide.dev
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—-
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
 </head>
 <body>
   <a class="skip" href="#main">跳到批改区</a>
@@ -23,9 +70,12 @@
   <div class="shell">
     <main id="main" tabindex="-1">
       <section id="work-view" class="view">
-        <div class="pagehead"><img class="folio" src="assets/book.webp" width="110" height="88" alt=""><div><h1>作文评阅</h1><p>粘贴作文开始打分，或打开草稿接着批改。</p></div><a href="#saved" class="saved-link">示例记录</a><button id="open-review" type="button" class="button secondary" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开评阅文件</button></div>
         <input id="review-file" type="file" accept=".json,application/json" aria-label="选择墨评网页导出的 JSON 草稿或报告" hidden>
         <p id="file-error" class="error" role="alert"></p>
+        <dialog id="reader" aria-labelledby="reader-title">
+  <div class="reader-controls"><span>通读原文</span><button type="button" id="reader-size" aria-pressed="false">大字</button><button type="button" id="reader-close" autofocus>返回批改</button></div>
+  <article tabindex="0" aria-label="作文全文"><h2 id="reader-title"></h2><p id="reader-body"></p></article>
+</dialog>
         <dialog id="revision" aria-labelledby="revision-title">
           <header><h2 id="revision-title">对照两稿</h2><button type="button" class="button secondary" id="close-revision">关闭</button></header>
           <p id="revision-note">把修改稿粘贴到下方。原文、评分和评语都会保留。修改稿不随报告保存，编辑或切换原文后清空。</p>
@@ -56,14 +106,20 @@
             <button id="resume-review" class="button primary" type="button">原文无误，继续批改</button>
           </div>
         </dialog>
+        <div class="marking-desk">
+        <aside class="lesson" aria-label="作文与评分标准">
+          <h1>作文评阅</h1>
+          <button id="open-review" type="button" class="button secondary" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开评阅文件</button>
+          <a href="#saved" class="saved-link"><svg aria-hidden="true" focusable="false" class="lucide lucide-archive" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>示例记录</a>
         <div class="toolbar">
           <div><label for="sample">示例作文</label><select id="sample" name="sample"><option value="" disabled hidden>选择示例</option><option value="zh">语文 · 一次小小的改变</option><option value="mixed">中英混写 · A greener school</option><option value="en">英语 · My weekend</option><option value="dialect">方言表达 · 外婆的厨房</option></select></div>
           <div><label for="policy">语言规则</label><select id="policy" name="policy"><option value="auto">跟随所选作文</option><option value="zh">中文书面语</option><option value="mixed">允许中英切换</option><option value="en">英语短文</option><option value="dialect">保留方言表达</option></select></div>
           <div class="rubric-chip"><small>评分标准</small><strong id="rubric-label">七年级 · 叙事文</strong></div>
         </div>
+        </aside>
         <nav class="review-stage-nav" aria-label="评阅工作区"><button type="button" id="pane-paper" aria-pressed="true" aria-controls="paper-panel">核对原文</button><button type="button" id="pane-review" aria-pressed="false" aria-controls="review-panel">评分与评语</button></nav><div class="workspace" data-pane="paper">
           <section id="paper-panel" class="paper panel" aria-labelledby="essay-heading">
-            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span><button type="button" id="compare-revision" class="button secondary" aria-haspopup="dialog">对照两稿</button><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
+            <div class="panelhead"><h2 id="essay-heading" tabindex="-1">作文原文</h2><span id="paper-kind" class="tag">示例</span><button class="button secondary" type="button" id="read-paper" aria-haspopup="dialog"><svg aria-hidden="true" focusable="false" class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg>通读原文</button><button type="button" id="compare-revision" class="button secondary" aria-haspopup="dialog">对照两稿</button><button id="reset" class="button secondary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>恢复示例</button></div>
             <div class="paper-meta"><label for="essay-title">作文题目</label><input id="essay-title" maxlength="100" value="一次小小的改变" name="essay-title" autocomplete="off"></div>
             <label for="essay" class="sr-only">作文正文，最多一万五千字符</label><textarea id="essay" autocorrect="off" autocapitalize="off" spellcheck="false" name="essay" autocomplete="off"></textarea>
             <div class="paperfoot"><span id="char-count"></span><span id="language-label"></span></div>
@@ -76,6 +132,7 @@
             <div class="panelhead"><h2 id="report-heading" tabindex="-1">评阅报告</h2><span id="report-state" class="tag amber">示例报告</span><button type="button" class="button primary" id="edit-review">打分写评语</button></div>
             <div id="report" aria-live="polite"></div>
           </section>
+        </div>
         </div>
         <section id="saved" tabindex="-1" class="panel session-history" aria-labelledby="demo-history-title"><div class="panelhead"><h2 id="demo-history-title">示例记录</h2><div><button id="save-demo-report" class="button secondary" hidden>保存此示例</button><button id="clear-demo-history" class="button secondary">清除记录</button></div></div><p class="hint">这里最多保留 10 份示例，关闭标签页后清空。自己的作文请点“导出报告”保存到本机。</p><p id="demo-history-state" role="status"></p><div id="demo-history-list"></div></section><section class="bottom-note"><strong>核对原文和每条建议后，再确认评分。</strong><span>修改原文或语言规则后，请重新评阅。点“导出报告”保存草稿，下次可用“打开评阅文件”继续批改。</span></section>
       </section>
