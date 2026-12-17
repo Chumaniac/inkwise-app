@@ -443,7 +443,7 @@ main { max-width:1296px; width:92%; padding:32px 0 0 }
 }
 
 /* Read both drafts together, with the same type as the original paper. */
-#paper-panel {position:relative}
+@media(max-width:850px){#paper-panel {position:relative;top:auto}}
 #paper-panel.paper .measure-draft {position:absolute;top:0;left:0;visibility:hidden;min-height:0;height:0;overflow:hidden;pointer-events:none}
 #paper-panel #compare-revision {background:var(--surface-muted);color:var(--brand);font-weight:600;border-color:transparent}
 #paper-panel #reset {color:var(--text-secondary)}
