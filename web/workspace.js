@@ -197,7 +197,7 @@ function notify(text){$('message').hidden=false;$('message').textContent=text;cl
 function sessionEnded(){return Object.assign(Error('会话已结束。'),{name:'AbortError'});}
 async function api(path,{method='GET',body,signal,idempotencyKey}={}){const sessionToken=token,session=sessionGeneration;const headers={Authorization:`Bearer ${token}`};if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;let payload=body;if(body&&!(body instanceof FormData)){headers['Content-Type']='application/json';payload=JSON.stringify(body);}const response=await fetch('/api/v1'+path,{method,headers,body:payload,signal,cache:'no-store'});if(sessionToken!==token||session!==sessionGeneration)throw sessionEnded();if(response.status===401){logout();throw Error(errors.UNAUTHENTICATED);}const data=await response.json();if(sessionToken!==token||session!==sessionGeneration)throw sessionEnded();if(!response.ok){const code=data.error?.code,error=Error(errors[code]||`操作未完成（${code||response.status}），请稍后重试或联系管理员。`);error.code=code;error.status=response.status;throw error;}return data;}
 function stopPolling(){clearTimeout(timer);timer=null;if(aborter)aborter.abort();aborter=null;}
-function logout(){if(reader.open)reader.close();showQueue(false);accessFileRead++;$('access-file').value='';resetMutationRecovery();resetCreateRecovery();clearNotice();cancelJobSelection();resetCandidateStatus();candidateEdits.clear();candidatesAborter?.abort();candidatesAborter=null;candidateFocusId='';candidateFocusJob='';clearReadiness();sessionGeneration++;loginAborter?.abort();loginAborter=null;libraryRequest++;libraryAborter?.abort();libraryAborter=null;learningRequest++;learningAborter?.abort();learningAborter=null;clearRevisions();clearHandoff();selectionVersion++;clearCitation();resetEvents();jobsRequest++;candidatesRequest++;jobsOffset=0;jobsSort='created';candidatesOffset=0;dirty=false;stopPolling();token='';me=null;job=null;candidateReviewCursor='';candidateReviewScope='';syncCandidateReviewControls();rubrics=[];renderNextAction();renderReassessmentSource();$('token').value='';$('login-panel').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('identity').textContent='教师工作台';$('job-list').replaceChildren();$('report-content').replaceChildren();$('confirmed-text').value='';$('candidate-text').value='';for(const id of ['new-text','title','prompt','review-comment','provenance','candidate-comment','operator-request','feedback-comment','student-ref','experiment-id','experiment-rubric','experiment-release','experiment-model','experiment-classes'])$(id).value='';for(const id of ['knowledge-list','library-list','explanation','feedback-findings','language-hints','learning-list','experiment-list','ocr-review','events','review-scores'])$(id).replaceChildren();createKey=null;createFingerprint='';$('candidate-feedback').checked=false;$('reuse-confirmed').checked=false;$('experiment-consent').checked=false;$('cloud-consent').checked=false;$('cloud-budget').value='0';$('routing-preference').value='local';$('image-file').value='';$('upload-mode').value='append';for(const id of ['job-title','job-meta','job-status','job-error','service-status','job-progress'])$(id).textContent='';jobsAborter?.abort();jobsAborter=null;resetQueueFilters();resetCandidateFilters();setJobClassrooms([]);showPanel('create');resetCreateForm();clearImage();}
+function logout(){readingKey='';readingHistory.clear();if(reader.open)reader.close();showQueue(false);accessFileRead++;$('access-file').value='';resetMutationRecovery();resetCreateRecovery();clearNotice();cancelJobSelection();resetCandidateStatus();candidateEdits.clear();candidatesAborter?.abort();candidatesAborter=null;candidateFocusId='';candidateFocusJob='';clearReadiness();sessionGeneration++;loginAborter?.abort();loginAborter=null;libraryRequest++;libraryAborter?.abort();libraryAborter=null;learningRequest++;learningAborter?.abort();learningAborter=null;clearRevisions();clearHandoff();selectionVersion++;clearCitation();resetEvents();jobsRequest++;candidatesRequest++;jobsOffset=0;jobsSort='created';candidatesOffset=0;dirty=false;stopPolling();token='';me=null;job=null;candidateReviewCursor='';candidateReviewScope='';syncCandidateReviewControls();rubrics=[];renderNextAction();renderReassessmentSource();$('token').value='';$('login-panel').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('identity').textContent='教师工作台';$('job-list').replaceChildren();$('report-content').replaceChildren();$('confirmed-text').value='';$('candidate-text').value='';for(const id of ['new-text','title','prompt','review-comment','provenance','candidate-comment','operator-request','feedback-comment','student-ref','experiment-id','experiment-rubric','experiment-release','experiment-model','experiment-classes'])$(id).value='';for(const id of ['knowledge-list','library-list','explanation','feedback-findings','language-hints','learning-list','experiment-list','ocr-review','events','review-scores'])$(id).replaceChildren();createKey=null;createFingerprint='';$('candidate-feedback').checked=false;$('reuse-confirmed').checked=false;$('experiment-consent').checked=false;$('cloud-consent').checked=false;$('cloud-budget').value='0';$('routing-preference').value='local';$('image-file').value='';$('upload-mode').value='append';for(const id of ['job-title','job-meta','job-status','job-error','service-status','job-progress'])$(id).textContent='';jobsAborter?.abort();jobsAborter=null;resetQueueFilters();resetCandidateFilters();setJobClassrooms([]);showPanel('create');resetCreateForm();clearImage();}
 let imageRead = null;
 function clearImage(){
   imageRead?.abort();
@@ -1032,10 +1032,26 @@ let allRevisionMarks=[], revisionMarks=[], changeAt=-1;
 // Object identity keeps repeated sentences distinct. Nothing is saved with the grade.
 const seenChanges=new Set();
 let unreadCount=0;
+let unreadOnly=false;
+const onlyUnread=$('only-unread');
+onlyUnread.addEventListener('click',()=>{
+  unreadOnly=!unreadOnly;
+  onlyUnread.setAttribute('aria-pressed',String(unreadOnly));
+  onlyUnread.textContent=unreadOnly?'显示全部':'只看未看';
+  filterRevisionMarks();
+});
+function emptyReading(){
+  $('reading-progress').hidden=!unreadOnly;
+  $('mark-read').hidden=true;
+  $('next-unread').hidden=true;
+  $('reading-status').textContent=seenChanges.size===allRevisionMarks.length?'本次已全部看完':'当前筛选没有未看项';
+}
 function updateReading(){
   const item=revisionMarks[changeAt];
   $('reading-progress').hidden=!item;
   if(!item)return;
+  $('mark-read').hidden=false;
+  $('next-unread').hidden=false;
   const seen=seenChanges.has(item);
   $('reading-status').textContent='本次已看 '+seenChanges.size+' / '+allRevisionMarks.length+
     (revisionMarks.length===allRevisionMarks.length?'':' · 筛选内剩 '+unreadCount+' 处');
@@ -1048,6 +1064,12 @@ $('mark-read').addEventListener('click',()=>{
   if(!item)return;
   if(seenChanges.delete(item))unreadCount++;
   else {seenChanges.add(item);unreadCount--;}
+  if(unreadOnly){
+    const nextIndex=changeAt;
+    filterRevisionMarks(nextIndex);
+    if(!unreadCount)onlyUnread.focus();
+    return;
+  }
   updateReading();
 });
 $('next-unread').addEventListener('click',()=>{
@@ -1060,7 +1082,21 @@ $('next-unread').addEventListener('click',()=>{
     }
   }
 });
+// Remember only indices for the last eight saved revisions in this login.
+const readingHistory=new Map();
+let readingKey='';
 function resetMarks(){
+  if(readingKey && allRevisionMarks.length){
+    const seen=[];
+    allRevisionMarks.forEach((item,i)=>{if(seenChanges.has(item))seen.push(i);});
+    readingHistory.delete(readingKey);
+    readingHistory.set(readingKey,{seen,at:allRevisionMarks.indexOf(revisionMarks[changeAt]),size:allRevisionMarks.length});
+    if(readingHistory.size>8)readingHistory.delete(readingHistory.keys().next().value);
+  }
+  readingKey='';
+  unreadOnly=false;
+  onlyUnread.setAttribute('aria-pressed','false');
+  onlyUnread.textContent='只看未看';
   seenChanges.clear();
   $('reading-progress').hidden=true;
   allRevisionMarks=[];revisionMarks=[];changeAt=-1;
@@ -1114,8 +1150,9 @@ $('revision-diff').addEventListener('keydown',event=>{
   event.preventDefault();
   reviewChange(changeAt+(event.shiftKey?-1:1));
 });
-function renderPassages(parts){
+function renderPassages(parts,key=''){
   resetMarks();
+  readingKey=key;
   const before=$('revision-before'),after=$('revision-after');
   before.replaceChildren();after.replaceChildren();
   before.scrollTop=after.scrollTop=0;
@@ -1129,18 +1166,24 @@ function renderPassages(parts){
     allRevisionMarks.push([left,right]);
   }
   $('change-search').hidden=!allRevisionMarks.length;
+  const prior=readingHistory.get(key);
+  if(prior && prior.size===allRevisionMarks.length){
+    for(const i of prior.seen)seenChanges.add(allRevisionMarks[i]);
+    if(prior.at>=0)return filterRevisionMarks(prior.at);
+  }
   filterRevisionMarks();
 }
 $('change-search').addEventListener('input',filterRevisionMarks);
-function filterRevisionMarks(){
+function filterRevisionMarks(preferred){
   const current=revisionMarks[changeAt];
   for(const mark of current||[])delete mark.dataset.current;
   changeAt=-1;
   const query=$('change-search').value.toLowerCase();
   revisionMarks=query ? allRevisionMarks.filter(pair=>pair.some(mark=>mark.textContent.toLowerCase().includes(query))) : allRevisionMarks;
+  if(unreadOnly)revisionMarks=revisionMarks.filter(item=>!seenChanges.has(item));
   unreadCount=revisionMarks.length;
   for(const item of revisionMarks)if(seenChanges.has(item))unreadCount--;
-  $('reading-progress').hidden=!revisionMarks.length;
+  if(!revisionMarks.length)emptyReading();
   const picker=$('change-picker'),longList=revisionMarks.length>80;
   picker.replaceChildren();
   if(!longList)revisionMarks.forEach(([left,right],index)=>{
@@ -1153,10 +1196,10 @@ function filterRevisionMarks(){
   $('change-number').hidden=!longList;
   $('change-number').max=String(revisionMarks.length);
   $('change-prev').hidden=$('change-next').hidden=!revisionMarks.length;
-  if(revisionMarks.length)reviewChange(Math.max(0,revisionMarks.indexOf(current)));
+  if(revisionMarks.length)reviewChange(Number.isInteger(preferred) && preferred<revisionMarks.length ? preferred : Math.max(0,revisionMarks.indexOf(current)));
   else {
     $('change-number').value='';
-    $('change-count').textContent=query?'没找到匹配的改动':'两稿文字相同';
+    $('change-count').textContent=unreadOnly?'可切回「显示全部」核对已看内容':query?'没找到匹配的改动':'两稿文字相同';
   }
 }
 function clearRevisions(){
@@ -1191,7 +1234,9 @@ function renderWritingRevision(value){
   $('revision-binding').textContent='对照首稿文字版 '+value.source.textVersion+'；首稿分数与教师结论保留。';
   $('revision-text').value=value.text;$('revision-text').readOnly=!editable;$('revision-note').value=value.note;$('revision-note').readOnly=!editable;
   $('revision-length').textContent=Array.from(value.text).length+' / 15,000 字符';$('revision-save').hidden=!editable;
-  renderPassages(value.diff.parts);
+  const key=job?.id && value.id && Number.isSafeInteger(value.version) && Number.isSafeInteger(value.source.textVersion)
+    ? JSON.stringify([job.id,value.source.textVersion,value.id,value.version]) : '';
+  renderPassages(value.diff.parts,key);
   $('revision-feedback').replaceChildren();
   for(const [index,item]of value.feedback.entries()){
     const title=item.id==='overall'?'整体评语':labels[item.id]||'原意见',card=node('details'),summary=node('summary',title+' · '+({pending:'未核对',addressed:'已处理',needs_work:'仍需修改'}[value.resolutions[item.id]]||'未核对'));

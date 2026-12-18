@@ -977,3 +977,24 @@ console.log('PASS: duplicate reads share one page and stale or timed-out polls c
   assert.equal(app.run('seenChanges.size'),0);
   assert.equal(app.element('reading-progress').hidden,true);
 }
+
+{
+  const app=workspace(async()=>response({}));
+  const open=(jobId,version=1)=>app.run(`renderPassages([{kind:'replace',before:'甲',after:'乙'},{kind:'replace',before:'甲',after:'乙'}], '${jobId}-${version}')`);
+  open('A');
+  app.element('mark-read').listeners.click();
+  const only=app.element('only-unread');
+  only.listeners.click();
+  assert.equal(app.run('revisionMarks.length'),1);
+  app.element('mark-read').listeners.click();
+  assert.equal(app.run('revisionMarks.length'),0);
+  assert.equal(app.element('reading-progress').hidden,false);
+  only.listeners.click();
+  assert.equal(app.run('revisionMarks.length'),2);
+  app.run('clearRevisions()');
+  open('B');assert.equal(app.run('seenChanges.size'),0);
+  open('A');assert.equal(app.run('seenChanges.size'),2);
+  open('A',2);assert.equal(app.run('seenChanges.size'),0);
+  app.run('logout()');
+  open('A');assert.equal(app.run('seenChanges.size'),0);
+}
