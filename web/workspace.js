@@ -1028,9 +1028,11 @@ Object.assign(errors,{
   REVISION_FEEDBACK_MISMATCH:'原意见清单已变化，请重新读取。',
   REVISION_REVIEW_INCOMPLETE:'请逐项记录原意见的处理情况，再确认。',
 });
-let revisionMarks=[], changeAt=-1;
+let allRevisionMarks=[], revisionMarks=[], changeAt=-1;
 function resetMarks(){
-  revisionMarks=[];changeAt=-1;
+  allRevisionMarks=[];revisionMarks=[];changeAt=-1;
+  $('change-search').value='';
+  $('change-search').hidden=true;
   $('change-picker').replaceChildren();
   $('change-count').textContent='';
   $('change-number').value='';
@@ -1080,10 +1082,9 @@ $('revision-diff').addEventListener('keydown',event=>{
 });
 function renderPassages(parts){
   resetMarks();
-  const before=$('revision-before'),after=$('revision-after'),picker=$('change-picker');
+  const before=$('revision-before'),after=$('revision-after');
   before.replaceChildren();after.replaceChildren();
   before.scrollTop=after.scrollTop=0;
-  const longList=parts.reduce((n,part)=>n+Number(part.kind!=='equal'),0)>80;
   for(const part of parts){
     if(part.kind==='equal'){
       before.append(node('span',part.before));after.append(node('span',part.after));continue;
@@ -1091,19 +1092,35 @@ function renderPassages(parts){
     const left=node(part.before?'del':'span',part.before,'revision-removed');
     const right=node(part.after?'ins':'span',part.after,'revision-added');
     before.append(left);after.append(right);
-    revisionMarks.push([left,right]);
-    if(longList)continue;
-    const label=part.kind==='insert'?'新增':part.kind==='delete'?'删去':'改写';
-    const preview=Array.from((part.after||part.before).trim()).slice(0,24).join('');
-    const choice=node('option',revisionMarks.length+' · '+label+' '+(preview||'空白字符'));
-    choice.value=String(revisionMarks.length-1);picker.append(choice);
+    allRevisionMarks.push([left,right]);
   }
+  $('change-search').hidden=!allRevisionMarks.length;
+  filterRevisionMarks();
+}
+$('change-search').addEventListener('input',filterRevisionMarks);
+function filterRevisionMarks(){
+  const current=revisionMarks[changeAt];
+  for(const mark of current||[])delete mark.dataset.current;
+  changeAt=-1;
+  const query=$('change-search').value.toLowerCase();
+  revisionMarks=query ? allRevisionMarks.filter(pair=>pair.some(mark=>mark.textContent.toLowerCase().includes(query))) : allRevisionMarks;
+  const picker=$('change-picker'),longList=revisionMarks.length>80;
+  picker.replaceChildren();
+  if(!longList)revisionMarks.forEach(([left,right],index)=>{
+    const label=!left.textContent?'新增':!right.textContent?'删去':'改写';
+    const preview=Array.from((right.textContent||left.textContent).trim()).slice(0,24).join('');
+    const choice=node('option',(index+1)+' · '+label+' '+(preview||'空白字符'));
+    choice.value=String(index);picker.append(choice);
+  });
   picker.hidden=longList||revisionMarks.length<2;
   $('change-number').hidden=!longList;
   $('change-number').max=String(revisionMarks.length);
   $('change-prev').hidden=$('change-next').hidden=!revisionMarks.length;
-  if(revisionMarks.length)reviewChange(0);
-  else $('change-count').textContent='两稿文字相同';
+  if(revisionMarks.length)reviewChange(Math.max(0,revisionMarks.indexOf(current)));
+  else {
+    $('change-number').value='';
+    $('change-count').textContent=query?'没找到匹配的改动':'两稿文字相同';
+  }
 }
 function clearRevisions(){
   resetMarks();

@@ -948,6 +948,18 @@ console.log('PASS: duplicate reads share one page and stale or timed-out polls c
   assert.equal(app.element('change-number').value,'1200');
   app.element('revision-diff').listeners.keydown({key:'F7',shiftKey:true,preventDefault(){}});
   assert.equal(app.element('change-number').value,'1199');
+  const search=app.element('change-search');
+  search.value='新1198'; search.listeners.input();
+  assert.equal(app.run('revisionMarks.length'),1);
+  assert.equal(app.element('change-number').hidden,true);
+  search.value='未改过的内容'; search.listeners.input();
+  assert.equal(app.run('revisionMarks.length'),0);
+  assert.equal(app.run('changeAt'),-1);
+  assert.equal(app.element('change-next').hidden,true);
+  search.value='';search.listeners.input();
+  assert.equal(app.run('revisionMarks.length'),1200);
+  assert.equal(app.element('change-number').hidden,false);
   app.run('clearRevisions()');
   assert.equal(app.run('revisionMarks.length'),0);
+  assert.equal(app.run('allRevisionMarks.length'),0);
 }

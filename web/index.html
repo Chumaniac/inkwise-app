@@ -74,6 +74,7 @@ SOFTWARE.
 <label for="revision-text">修订稿正文</label><textarea id="revision-text" rows="7" maxlength="30000" autocomplete="off" autocorrect="off" autocapitalize="off" required></textarea><div class="manuscript-tools" id="revision-text-tools"></div><p id="revision-length" class="hint"></p>
 <details id="revision-diff"><summary>逐处对照已保存的两稿</summary>
 <div class="revision-jump"><strong id="change-count" role="status"></strong>
+<input type="search" id="change-search" maxlength="128" aria-label="在改动中查找" placeholder="在改动中查找" autocomplete="off" spellcheck="false" hidden>
 <select id="change-picker" aria-label="跳到指定改动"></select>
 <input type="number" min="1" step="1" inputmode="numeric" id="change-number" aria-label="跳到第几处改动" hidden>
 <div><button type="button" id="change-prev" title="Shift + F7" aria-keyshortcuts="Shift+F7">上一处</button><button type="button" id="change-next" title="F7" aria-keyshortcuts="F7">下一处</button></div></div><div class="revision-columns"><section><h4>首稿</h4><div id="revision-before" class="revision-copy" tabindex="0" aria-label="首稿差异"></div></section><section><h4>修订稿</h4><div id="revision-after" class="revision-copy" tabindex="0" aria-label="修订稿差异"></div></section></div></details>
