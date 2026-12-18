@@ -4,11 +4,15 @@
 
 [![Build](https://github.com/Chumaniac/inkwise-app/actions/workflows/user-edition.yml/badge.svg?branch=main)](https://github.com/Chumaniac/inkwise-app/actions/workflows/user-edition.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-对照作文原文打分、写评语，导出评阅报告。收到修订稿后，逐条对比学生的修改。
+给作文打分时，点一条评语就能回到对应的原句。学生交来第二稿后，把两稿放在一起，逐处核对改了什么，再把评语和分数整理成报告。
 
-点「对照两稿」，粘贴修改稿。输入原句或改写后的词，按新增、删除或改写筛选，再点「定位原文」或「定位修改稿」查看上下文。在线修改稿只留在当前页面，切换或编辑原文后会清空。
+**[打开在线批改页](https://chumaniac.github.io/inkwise-app/)** · [下载桌面版](https://github.com/Chumaniac/inkwise-app/releases/latest) · [准备 Mac 本地评分模型](docs/local-model-setup.md)
 
-**[在线批改作文](https://chumaniac.github.io/inkwise-app/)** · [配置 Mac 本地评分模型](docs/local-model-setup.md)
+## 先用示例对照两稿
+
+打开「对照两稿」，点「看看修改示例」。筛选改写的句子或搜索原句，核对一处后点「标为已看」，再点「下一处未看」。用键盘时，F7 和 Shift + F7 可以在改动之间来回跳转。
+
+「已看」只记录本次阅读进度。网页不会把修改稿写入评阅报告，切换或编辑原文会清空修改稿，请单独保留原文件。
 
 ## 下载
 
@@ -20,12 +24,11 @@
 
 [![墨评的作文原文、评分与教师复核界面](docs/preview/online.png)](https://chumaniac.github.io/inkwise-app/)
 
-## 可以做什么
+## 批改、保存和接着评阅
 
 - 粘贴作文或上传原稿图片。点击待核对的片段，在原文中定位，再对照原稿修改。
 - 点评分项直接改分，按回车填写下一项。可从评语跳回原句核对依据。
 - 修改分数和评语，保存教师的最终意见。
-- 对照首稿和修订稿，记录每条意见是否已处理。
 - 网页版支持分次批改。点「导出报告」保存 JSON 草稿，下次点「打开评阅文件」，核对原文后从第一处空分接着填。
 
 草稿包含作文和评语，请保管好文件。原稿图片需单独保存。已确认的网页报告也可以重新打开，复核后才能再次下载学生版。
@@ -38,7 +41,13 @@
 
 安装包没有经过 Apple 公证，系统可能会拦截。可以用发行页的 `SHA256SUMS` 核对下载的文件，或者改为从源码运行。
 
-## 从源码运行
+## 给开发者
+
+[网页试用版](demo/dist/)可独立运行。完整工作台的[原文与评分界面](web/workspace.js)通过 [FastAPI](src/inkwise/api.py) 调用[评分流程](src/inkwise/grading.py)。涉及报告导出时，还要检查[教师确认和原文版本](src/inkwise/report_readiness.py)。
+
+改网页示例后运行 `node tests/test_demo.mjs`，改教师工作台后运行 `node tests/test_workspace.mjs`。请用虚构作文重现问题，勿在公开反馈里附学生原稿或工作区文件。
+
+### 从源码运行
 
 需要 macOS 或 Linux、Python 3.12 和 [uv](https://docs.astral.sh/uv/)。
 
