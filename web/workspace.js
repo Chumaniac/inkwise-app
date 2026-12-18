@@ -1029,7 +1029,40 @@ Object.assign(errors,{
   REVISION_REVIEW_INCOMPLETE:'请逐项记录原意见的处理情况，再确认。',
 });
 let allRevisionMarks=[], revisionMarks=[], changeAt=-1;
+// Object identity keeps repeated sentences distinct. Nothing is saved with the grade.
+const seenChanges=new Set();
+let unreadCount=0;
+function updateReading(){
+  const item=revisionMarks[changeAt];
+  $('reading-progress').hidden=!item;
+  if(!item)return;
+  const seen=seenChanges.has(item);
+  $('reading-status').textContent='本次已看 '+seenChanges.size+' / '+allRevisionMarks.length+
+    (revisionMarks.length===allRevisionMarks.length?'':' · 筛选内剩 '+unreadCount+' 处');
+  $('mark-read').setAttribute('aria-pressed',String(seen));
+  $('mark-read').textContent=seen?'撤销已看':'标为已看';
+  $('next-unread').disabled=unreadCount<=(seen?0:1);
+}
+$('mark-read').addEventListener('click',()=>{
+  const item=revisionMarks[changeAt];
+  if(!item)return;
+  if(seenChanges.delete(item))unreadCount++;
+  else {seenChanges.add(item);unreadCount--;}
+  updateReading();
+});
+$('next-unread').addEventListener('click',()=>{
+  for(let step=1;step<revisionMarks.length;step++){
+    const target=(changeAt+step)%revisionMarks.length;
+    if(!seenChanges.has(revisionMarks[target])){
+      reviewChange(target);
+      if($('next-unread').disabled)$('mark-read').focus();
+      break;
+    }
+  }
+});
 function resetMarks(){
+  seenChanges.clear();
+  $('reading-progress').hidden=true;
   allRevisionMarks=[];revisionMarks=[];changeAt=-1;
   $('change-search').value='';
   $('change-search').hidden=true;
@@ -1043,6 +1076,7 @@ function reviewChange(index){
   if(!pair)return;
   for(const mark of revisionMarks[changeAt]||[])delete mark.dataset.current;
   changeAt=index;
+  updateReading();
   $('change-picker').value=String(index);
   $('change-number').value=String(index+1);
   const active=document.activeElement;
@@ -1104,6 +1138,9 @@ function filterRevisionMarks(){
   changeAt=-1;
   const query=$('change-search').value.toLowerCase();
   revisionMarks=query ? allRevisionMarks.filter(pair=>pair.some(mark=>mark.textContent.toLowerCase().includes(query))) : allRevisionMarks;
+  unreadCount=revisionMarks.length;
+  for(const item of revisionMarks)if(seenChanges.has(item))unreadCount--;
+  $('reading-progress').hidden=!revisionMarks.length;
   const picker=$('change-picker'),longList=revisionMarks.length>80;
   picker.replaceChildren();
   if(!longList)revisionMarks.forEach(([left,right],index)=>{

@@ -390,3 +390,11 @@ button[aria-busy=true]::before {content:"";display:inline-block;vertical-align:m
 .revision-jump input { width:7em; min-height:40px; font-variant-numeric:tabular-nums }
 
 .revision-jump #change-search { flex:1 1 176px; min-width:0; width:100%; min-height:44px; font:inherit }
+
+.reading-progress:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 16px;padding:8px;background:color-mix(in srgb,currentColor 5%,transparent);border-radius:12px}
+.reading-progress span {margin-inline:4px auto;font-size:14px;font-variant-numeric:tabular-nums}
+.reading-progress button {min-height:44px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;border-radius:9px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);color:inherit;background:transparent}
+.reading-progress button[aria-pressed="true"] {background:color-mix(in srgb,currentColor 12%,transparent);font-weight:600}
+.reading-progress button:disabled {opacity:.5;cursor:default}
+.reading-progress button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:560px){.reading-progress span {flex-basis:100%}.reading-progress button {flex:1}}

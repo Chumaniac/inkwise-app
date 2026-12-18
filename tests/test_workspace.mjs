@@ -948,10 +948,22 @@ console.log('PASS: duplicate reads share one page and stale or timed-out polls c
   assert.equal(app.element('change-number').value,'1200');
   app.element('revision-diff').listeners.keydown({key:'F7',shiftKey:true,preventDefault(){}});
   assert.equal(app.element('change-number').value,'1199');
+  const mark=app.element('mark-read'),next=app.element('next-unread');
+  mark.listeners.click();
+  assert.equal(app.run('seenChanges.size'),1);
+  next.listeners.click();
+  assert.equal(app.run('changeAt'),1199);
+  next.listeners.click();
+  assert.equal(app.run('changeAt'),0);
   const search=app.element('change-search');
   search.value='新1198'; search.listeners.input();
   assert.equal(app.run('revisionMarks.length'),1);
   assert.equal(app.element('change-number').hidden,true);
+  assert.equal(mark.textContent,'撤销已看');
+  assert.equal(next.disabled,true);
+  mark.listeners.click();
+  assert.equal(app.run('unreadCount'),1);
+  mark.listeners.click();
   search.value='未改过的内容'; search.listeners.input();
   assert.equal(app.run('revisionMarks.length'),0);
   assert.equal(app.run('changeAt'),-1);
@@ -962,4 +974,6 @@ console.log('PASS: duplicate reads share one page and stale or timed-out polls c
   app.run('clearRevisions()');
   assert.equal(app.run('revisionMarks.length'),0);
   assert.equal(app.run('allRevisionMarks.length'),0);
+  assert.equal(app.run('seenChanges.size'),0);
+  assert.equal(app.element('reading-progress').hidden,true);
 }
