@@ -1,6 +1,8 @@
-# 构建 墨评 独立程序
+# 构建 墨评 的 Mac 应用
 
-macOS 桌面构建需要 macOS 13+ 与 Xcode Command Line Tools。当前实际分发目标是 Apple Silicon；没有声称已提供 Intel 或 Windows 桌面安装包。源码和安装包分开，程序包内含运行文件，私人数据保存在用户目录。
+Windows 和 Linux 版可离线手动评分。Mac 工作台可接入另行安装的本地评分服务，实际使用需要 Apple 芯片和 macOS 15 或更高版本。 [查看各平台下载](../README.md#下载)
+
+下面介绍如何从源码组装 Apple 芯片版应用。请在仓库根目录操作，构建 Mac 程序需安装 Xcode Command Line Tools。打包时请使用新的空白工作区，不要带入个人数据。
 
 ## 编译源码
 
@@ -27,9 +29,9 @@ python3 desktop/prepare_runtime.py --output /tmp/new-runtime --python-runtime /p
 python3 desktop/build_app.py --runtime /tmp/new-runtime --output /tmp/new-apps
 ```
 
-两个输出目录必须不存在；构建不覆盖旧安装或数据。正式构建要求 Git 干净，运行清单绑定当前提交；本地未提交预览需显式 --preview。
+请为两个输出目录都指定尚不存在的路径，以免覆盖旧安装或数据。正式构建要求 Git 干净，运行清单绑定当前提交；本地未提交预览需显式 --preview。
 
-程序包包含「帮助 → 使用指南」，可以离线查看操作步骤和存储位置。复制到新目录后，用最小运行环境启动，检查源码目录不在运行依赖内；桌面与390px窄屏分别核对。
+把生成的应用复制到新目录，确认离开源码目录也能打开「帮助 → 使用指南」。分别在桌面和 390 像素宽的窗口检查。使用虚构作文检查评分、引用和导出。单独记录本地模型是否就绪以及是否真的调用过评分服务。
 
 源码检查：
 
@@ -37,7 +39,7 @@ python3 desktop/build_app.py --runtime /tmp/new-runtime --output /tmp/new-apps
 uv run --frozen --extra dev --extra retrieval --extra kafka pytest -q
 ```
 
-本地构建仅作临时签名；没有 Apple 开发者签名/公证承诺。发布需附运行时版本、源码提交与 SHA-256 校验和，第三方许可随实际运行包一起保留。
+本机生成的应用使用临时签名，未经 Apple 公证。发布时附上运行时版本、源码提交和 SHA-256 校验和，并保留随包组件的许可。
 
 运行包从实际 Mach-O 部署目标计算最低系统版本，当前 Apple Silicon 包最低 macOS 15.0。orjson 原生库最低15.0；OCR 显式以13.0为目标编译。具体下载以 source-manifest.json 与应用信息为准。本机验收不等于其他系统版本已实机验收。
 
